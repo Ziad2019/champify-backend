@@ -34,7 +34,7 @@ async function bootstrap() {
   app.enableCors();
   // app.enableCors();
   // app.useGlobalInterceptors(new ClassSerializerInterceptor(app.get(Reflector)));
-  await app.listen(port);
+  await app.listen(port, '0.0.0.0');
   Logger.log(
     `🚀 Application is running on: http://localhost:${port}/${globalPrefix}`
   );
