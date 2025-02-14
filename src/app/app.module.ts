@@ -20,7 +20,8 @@ const configService = new ConfigService();
     ConfigModule.forRoot({
       isGlobal: true,
     }),
-    MongooseModule.forRoot(configService.get('MONGO_CONNECTION_STRING')),
+    // MongooseModule.forRoot(configService.get('MONGO_CONNECTION_STRING')),
+    MongooseModule.forRoot(process.env.MONGO_URI),
     ThrottlerModule.forRoot([
       {
         ttl: 60000,
