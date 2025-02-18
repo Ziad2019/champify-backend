@@ -1,0 +1,116 @@
+name: Build and Push Docker Image
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+env:
+  IMAGE_NAME: ${{ secrets.DOCKERHUB_USERNAME }}/chamify-backend
+
+jobs:
+  njsscan:
+    runs-on: ubuntu-latest
+    continue-on-error: true # Equivalent to `allow_failure: true`
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: "3.x"
+      
+      - name: Cache Python dependencies
+        uses: actions/cache@v4  
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('**/requirements.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-pip-
+
+      - name: Install njsscan
+        run: pip3 install --upgrade njsscan
+
+      - name: Run njsscan
+        run: njsscan --exit-warning . --sarif -o njsscan.sarif
+
+      - name: Upload njsscan artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: njsscan-results
+          path: njsscan.sarif
+
+  upload-reports:
+    runs-on: ubuntu-latest
+    needs: [njsscan]
+    if: always()
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: "3.x"
+
+      - name: Install dependencies
+        run: pip3 install requests
+
+      - name: Download njsscan artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: njsscan-results
+
+      - name: Upload reports
+        run: |
+          python3 upload-reports.py njsscan.sarif
+
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      - name: Set Image Tags
+        run: echo "IMAGE_TAG_SHA=$(git rev-parse --short HEAD)" >> $GITHUB_ENV
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v2
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_PASSWORD }}
+
+      - name: Build and Push Docker Images
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE_NAME }}:latest
+            ${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG_SHA }}
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Connect to Server and Deploy
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            echo "Stopping existing container..."
+            docker stop champify-nestjs-1
+            
+            echo "Removing old Docker image..."
+            docker rmi -f ${{ secrets.DOCKERHUB_USERNAME }}/chamify-front:latest || true
+
+            echo "Pulling latest Docker image..."
+            cd /opt/docker-projects/champify
+            docker compose up -d 
