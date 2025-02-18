@@ -109,7 +109,7 @@ jobs:
             docker stop champify-nestjs-1
             
             echo "Removing old Docker image..."
-            docker rmi -f ${{ secrets.DOCKERHUB_USERNAME }}/chamify-front:latest || true
+            docker rmi -f ${{ secrets.DOCKERHUB_USERNAME }}/chamify-backend:latest || true
 
             echo "Pulling latest Docker image..."
             cd /opt/docker-projects/champify
