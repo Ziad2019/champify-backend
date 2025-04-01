@@ -2,7 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreateCountryDto } from './dto/create-country.dto';
 import { UpdateCountryDto } from './dto/update-country.dto';
 import { InjectModel } from '@nestjs/mongoose';
-import { Country } from './schema/country.schema';
+import { Country } from './country.schema';
 import { Model } from 'mongoose';
 
 @Injectable()

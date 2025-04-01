@@ -10,12 +10,12 @@ import { RegisterUserDto } from './dto/register-user.dto';
 import { UpdatePasswordDto } from './dto/update-password.dto';
 import { MailerService } from '@nestjs-modules/mailer';
 import { CompleteProfileDto } from './dto/complete-profile.dto';
-import { User } from '../../entities/user/schemas/user.schema';
+import { User } from '../models/user/user.schema';
 import { RequestPasswordResetDto } from './dto/request-password-reset.dto';
 import { VerifyOtpResetPasswordDto } from './dto/verify-otp-reset-password.dto';
 import { IUser } from 'src/shared/interfaces/User.interface';
-import { UserService } from 'src/app/entities/user/user.service';
-import { CreateUserDto } from 'src/app/entities/user/dto/create-user.dto';
+import { UserService } from 'src/models/user/user.service';
+import { CreateUserDto } from 'src/models/user/dto/create-user.dto';
 
 @Injectable()
 export class AuthService {

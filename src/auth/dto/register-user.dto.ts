@@ -6,7 +6,7 @@ import {
   MinLength,
   MaxLength,
 } from 'class-validator';
-import { IsUnique } from 'src/app/entities/user/custom validators/is-unique.validator';
+import { IsUnique } from 'src/models/user/custom validators/is-unique.validator';
 import { UserType } from 'src/shared/interfaces/User.interface';
 
 export class RegisterUserDto {

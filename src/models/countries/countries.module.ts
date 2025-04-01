@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { CountriesService } from './countries.service';
 import { CountriesController } from './countries.controller';
 import { MongooseModule } from '@nestjs/mongoose';
-import { Country, CountrySchema } from './schema/country.schema';
+import { Country, CountrySchema } from './country.schema';
 
 @Module({
   imports: [

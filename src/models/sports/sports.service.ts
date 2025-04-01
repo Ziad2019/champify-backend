@@ -2,7 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreateSportDto } from './dto/create-sport.dto';
 import { UpdateSportDto } from './dto/update-sport.dto';
 import { InjectModel } from '@nestjs/mongoose';
-import { Sport } from './schemas/sport.schema';
+import { Sport } from './sport.schema';
 import { Model } from 'mongoose';
 
 @Injectable()

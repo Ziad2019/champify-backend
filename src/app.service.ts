@@ -4,6 +4,5 @@ import { Injectable } from '@nestjs/common';
 export class AppService {
   getData(): { message: string } {
     return { message: 'Hello API' };
-    
   }
 }

@@ -19,7 +19,7 @@ import { CompleteProfileDto } from './dto/complete-profile.dto';
 import { RequestPasswordResetDto } from './dto/request-password-reset.dto';
 import { VerifyOtpResetPasswordDto } from './dto/verify-otp-reset-password.dto';
 import { GoogleAuthGuard } from './guards/google-auth.guard';
-import { CreateUserDto } from 'src/app/entities/user/dto/create-user.dto';
+import { CreateUserDto } from 'src/models/user/dto/create-user.dto';
 
 @Controller('auth')
 export class AuthController {

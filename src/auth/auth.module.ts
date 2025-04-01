@@ -9,7 +9,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
 import { LocalStrategy } from './strategies/local.strategy';
 import { ConfigService } from '@nestjs/config';
 import { GoogleStrategy } from './strategies/google.strategy';
-import { UserModule } from 'src/app/entities/user/user.module';
+import { UserModule } from 'src/models/user/user.module';
 const configService = new ConfigService();
 
 @Module({
