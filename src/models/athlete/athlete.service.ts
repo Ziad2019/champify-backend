@@ -21,7 +21,10 @@ export class AthleteService {
     },
     tiktok: {
       host: process.env.TIKTOK_HOST,
-      path: (username: string) => `/api/user/info?uniqueId=${username}`,
+      path: (username: string) => {
+        const cleanUsername = username.startsWith('@') ? username.slice(1) : username;
+        return `/api/user/info?uniqueId=${cleanUsername}`;
+      },
       parser: (res: any) => res?.userInfo?.stats?.followerCount || 0,
     },
     x: {
@@ -36,7 +39,7 @@ export class AthleteService {
     @InjectModel(Athlete.name) private athleteModel: Model<Athlete>,
     private sportService: SportService,
     private countryService: CountryService,
-  ) {}
+  ) { }
 
   async create(dto: CreateAthleteDto): Promise<Athlete> {
     return await this.athleteModel.create(dto);
@@ -205,10 +208,10 @@ export class AthleteService {
   }
 
   private async fetchAPI(host: string, path: string): Promise<any> {
-    new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
       const data: Buffer[] = [];
 
-      request(
+      const req = request(
         {
           method: 'GET',
           hostname: host,
@@ -221,15 +224,29 @@ export class AthleteService {
         (res) => {
           res.on('data', (chunk) => data.push(chunk));
           res.on('end', () => {
-            resolve(JSON.parse(Buffer.concat(data).toString()));
+            try {
+              const parsedData = JSON.parse(Buffer.concat(data).toString());
+              resolve(parsedData);
+            } catch (error) {
+              resolve(null);
+            }
           });
-        },
-      )
-        .on('error', () => resolve(null))
-        .end();
+        }
+      );
+
+      req.on('error', (error) => {
+        resolve(null); // Resolve with null instead of rejecting to avoid breaking the flow
+      });
+
+      // Set timeout to avoid hanging requests
+      req.setTimeout(10000, () => {
+        req.destroy();
+        resolve(null);
+      });
+
+      req.end();
     });
   }
-
   private extractUsername(link: string): string {
     const url = new URL(link);
     return url.pathname.split('/').filter(Boolean).pop() || '';
@@ -245,24 +262,37 @@ export class AthleteService {
   private async processSocialMedia(accounts: any[]): Promise<any[]> {
     return Promise.all(
       accounts.map(async (account) => {
-        // Detect platform and extract username
-        const platform = account.name.toLowerCase();
-        const username = this.extractUsername(account.link);
+        // Normalize platform name to lowercase
+        const platformName = account.name.toLowerCase();
 
-        if (!username) return account;
-        const config = this.platformConfig[platform];
-        const followers =
-          account.followers ||
-          (await this.fetchAPI(config.host, config.path(username)).then((res) =>
-            config.parser(res),
-          ));
+        // Skip processing if the platform isn't supported
+        if (!this.platformConfig[platformName]) {
+          return account;
+        }
+        // Extract username from the link
+        const username = this.extractUsername(account.link);
+        if (!username) {
+          return account;
+        }
+
+        const config = this.platformConfig[platformName];
+
+        // Use existing followers if available, otherwise fetch from API
+        let followers = account.followers;
+
+        if (!followers) {
+          const apiResponse = await this.fetchAPI(config.host, config.path(username));
+          if (apiResponse) {
+            followers = config.parser(apiResponse);
+          } else {
+          }
+        }
 
         return {
           ...account,
-          name: account.name || platform,
-          followers,
+          followers: followers || 0,
         };
-      }),
+      })
     );
   }
 

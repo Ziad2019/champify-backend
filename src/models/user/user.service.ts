@@ -29,7 +29,7 @@ export class UserService {
     return this.userModel.findOne({ email });
   }
 
-  update(id: number) {
+  update(id: number, updateUserDto) {
     return `This action updates a #${id} user`;
   }
 
