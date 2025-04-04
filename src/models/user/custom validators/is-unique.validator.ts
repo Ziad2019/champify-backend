@@ -17,7 +17,7 @@ import { CreateUserDto } from '../dto/create-user.dto';
 @Injectable()
 export class IsUniqueConstraint implements ValidatorConstraintInterface {
   constructor(
-    @InjectModel(User.name) private userModel: Model<CreateUserDto>
+    @InjectModel(User.name) private userModel: Model<CreateUserDto>,
   ) {}
 
   async validate(value: any, args: ValidationArguments) {
@@ -34,9 +34,9 @@ export class IsUniqueConstraint implements ValidatorConstraintInterface {
 
 export function IsUnique(
   property: string,
-  validationOptions?: ValidationOptions
+  validationOptions?: ValidationOptions,
 ) {
-  return function (object: Object, propertyName: string) {
+  return function (object: object, propertyName: string) {
     registerDecorator({
       name: 'IsUnique',
       target: object.constructor,

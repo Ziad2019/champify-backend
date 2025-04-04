@@ -1,4 +1,4 @@
-import { IsEmail, IsNotEmpty, IsNumber } from 'class-validator';
+import { IsEmail, IsNumber } from 'class-validator';
 
 export class VerifyOtpDto {
   @IsEmail({}, { message: 'Invalid email address' })

@@ -1,20 +1,24 @@
 import { Injectable } from '@nestjs/common';
-import { UpdateUserDto } from './dto/update-user.dto';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { User } from './user.schema';
 import { CreateUserDto } from './dto/create-user.dto';
 import { IUser } from 'src/shared/interfaces/User.interface';
+import { AthleteService } from '../athlete/athlete.service';
 
 @Injectable()
 export class UserService {
   constructor(
-    @InjectModel(User.name) private userModel: Model<CreateUserDto>
+    @InjectModel(User.name) private userModel: Model<CreateUserDto>,
+    private readonly athleteService: AthleteService,
   ) {}
 
   async create(userData: CreateUserDto): Promise<User> {
-    const newUser = new this.userModel(userData);
-    return newUser.save();
+    const newUser = await this.userModel.create(userData);
+    if (newUser.type == 'athlete') {
+      await this.athleteService.create({ user: newUser._id.toString() });
+    }
+    return newUser;
   }
 
   async findAll(): Promise<IUser[]> {
@@ -25,7 +29,7 @@ export class UserService {
     return this.userModel.findOne({ email });
   }
 
-  update(id: number, updateUserDto: UpdateUserDto) {
+  update(id: number) {
     return `This action updates a #${id} user`;
   }
 

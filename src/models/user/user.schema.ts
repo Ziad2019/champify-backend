@@ -1,17 +1,15 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document, Types } from 'mongoose';
+import { Document } from 'mongoose';
 import { Exclude } from 'class-transformer';
 import { IsOptional } from 'class-validator';
-import { IProfile, IUser } from 'src/shared/interfaces/User.interface';
+import { IProfile } from 'src/shared/interfaces/User.interface';
 
 @Schema({ timestamps: true })
-export class User extends Document implements IUser {
-  _id: Types.ObjectId;
-
+export class User extends Document {
   @Prop({ required: true })
-  userName: string;
+  name: string;
 
-  @Prop({ required: true, unique: true })
+  @Prop()
   email: string;
 
   @Exclude()

@@ -8,7 +8,7 @@ import { ConfigService } from '@nestjs/config';
 export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
   constructor(
     private authService: AuthService,
-    private configService: ConfigService // Assuming you're using @nestjs/config
+    private configService: ConfigService, // Assuming you're using @nestjs/config
   ) {
     super({
       clientID: configService.get('GOOGLE_CLIENT_ID'),
@@ -22,7 +22,7 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
     accessToken: string,
     refreshToken: string,
     profile: Profile,
-    done: VerifyCallback
+    done: VerifyCallback,
   ): Promise<any> {
     try {
       const { id, name, emails, photos } = profile;

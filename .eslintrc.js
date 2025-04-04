@@ -1,25 +1,31 @@
 module.exports = {
-  parser: '@typescript-eslint/parser',
-  parserOptions: {
-    project: 'tsconfig.json',
-    tsconfigRootDir: __dirname,
-    sourceType: 'module',
+  env: {
+    es2021: true,
+    node: true,
   },
-  plugins: ['@typescript-eslint/eslint-plugin'],
   extends: [
+    'eslint:recommended',
     'plugin:@typescript-eslint/recommended',
     'plugin:prettier/recommended',
   ],
-  root: true,
-  env: {
-    node: true,
-    jest: true,
+  parser: '@typescript-eslint/parser',
+  parserOptions: {
+    ecmaVersion: 12,
+    sourceType: 'module',
+    project: './tsconfig.json',
   },
-  ignorePatterns: ['.eslintrc.js'],
+  plugins: ['@typescript-eslint'],
+  ignorePatterns: ['dist/**/*', 'build/**/*'], // Exclude dist and build folders
   rules: {
-    '@typescript-eslint/interface-name-prefix': 'off',
-    '@typescript-eslint/explicit-function-return-type': 'off',
-    '@typescript-eslint/explicit-module-boundary-types': 'off',
-    '@typescript-eslint/no-explicit-any': 'off',
+    '@typescript-eslint/no-unused-vars': [
+      'error',
+      { 
+        argsIgnorePattern: '^_', // Ignore unused variables starting with _
+        varsIgnorePattern: '^_', // Ignore unused arguments starting with _
+        caughtErrorsIgnorePattern: '^_', // Ignore unused catch variables starting with _
+      },
+    ],
+    '@typescript-eslint/no-explicit-any': 'warn', // Warn instead of error for `any`
+    'prettier/prettier': 'error', // Ensure Prettier formatting issues are treated as errors
   },
 };

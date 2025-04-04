@@ -11,7 +11,7 @@ async function bootstrap() {
       whitelist: true,
       forbidNonWhitelisted: true,
       forbidUnknownValues: true,
-    })
+    }),
   );
   app.useStaticAssets(join(__dirname, '..', 'uploads'), {
     prefix: '/api/uploads',

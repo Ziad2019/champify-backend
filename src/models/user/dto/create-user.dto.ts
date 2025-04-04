@@ -9,7 +9,7 @@ import {
   IsEnum,
   IsBoolean,
 } from 'class-validator';
-import { IsUnique } from '../custom validators/is-unique.validator';
+// import { IsUnique } from '../custom validators/is-unique.validator';
 import { IProfile } from 'src/shared/interfaces/User.interface';
 import { UserType } from 'src/shared/interfaces/User.interface';
 
@@ -17,11 +17,10 @@ export class CreateUserDto {
   @IsString()
   @MinLength(3)
   @MaxLength(30)
-  userName: string;
+  name: string;
 
   @IsEmail()
   @IsNotEmpty()
-  @IsUnique('email', { message: 'Email already exists' })
   email: string;
 
   @IsInt()

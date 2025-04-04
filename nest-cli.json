@@ -3,6 +3,12 @@
   "collection": "@nestjs/schematics",
   "sourceRoot": "src",
   "compilerOptions": {
-    "deleteOutDir": true
+    "assets": [
+      {
+        "include": "i18n/translations/**/*",
+        "outDir": "dist"
+      }
+    ],
+    "watchAssets": true
   }
 }

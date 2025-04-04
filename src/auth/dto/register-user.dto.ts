@@ -6,17 +6,15 @@ import {
   MinLength,
   MaxLength,
 } from 'class-validator';
-import { IsUnique } from 'src/models/user/custom validators/is-unique.validator';
 import { UserType } from 'src/shared/interfaces/User.interface';
 
 export class RegisterUserDto {
   @IsNotEmpty()
   @MinLength(3)
   @MaxLength(30)
-  userName: string;
+  name: string;
 
   @IsEmail({}, { message: 'Invalid email address' })
-  @IsUnique('email', { message: 'Email already exists' })
   email: string;
 
   @IsNotEmpty()

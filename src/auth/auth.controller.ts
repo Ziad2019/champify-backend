@@ -64,18 +64,18 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   async completeProfile(
     @Request() req,
-    @Body() completeProfileDto: CompleteProfileDto
+    @Body() completeProfileDto: CompleteProfileDto,
   ) {
     const user = await this.authService.completeProfile(
       req.user.email,
-      completeProfileDto
+      completeProfileDto,
     );
     return { message: 'Profile completed successfully', user };
   }
 
   @Post('request-password-reset')
   async requestPasswordReset(
-    @Body() requestPasswordResetDto: RequestPasswordResetDto
+    @Body() requestPasswordResetDto: RequestPasswordResetDto,
   ) {
     await this.authService.requestPasswordReset(requestPasswordResetDto);
     return { message: 'Password reset OTP sent to your email.' };
@@ -84,7 +84,7 @@ export class AuthController {
   // Verify OTP and reset password
   @Post('verify-otp-reset-password')
   async verifyOtpAndResetPassword(
-    @Body() verifyOtpResetPasswordDto: VerifyOtpResetPasswordDto
+    @Body() verifyOtpResetPasswordDto: VerifyOtpResetPasswordDto,
   ) {
     await this.authService.verifyOtpAndResetPassword(verifyOtpResetPasswordDto);
     return { message: 'otp verified successfully.' };
@@ -92,7 +92,7 @@ export class AuthController {
 
   @Post('set-reset-password-new-password')
   async setResetPasswordNewPassword(
-    @Body() updatePasswordDto: UpdatePasswordDto
+    @Body() updatePasswordDto: UpdatePasswordDto,
   ) {
     await this.authService.setResetPasswordNewPassword(updatePasswordDto);
     return { message: 'Password has been reset successfully.' };
