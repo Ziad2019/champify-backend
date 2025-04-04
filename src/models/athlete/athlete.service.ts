@@ -15,17 +15,17 @@ import { TimeUtils } from 'src/shared/utils/time.utils';
 export class AthleteService {
   private readonly platformConfig = {
     instagram: {
-      host: 'instagram-profile1.p.rapidapi.com',
+      host: process.env.INSTAGRAM_HOST,
       path: (username: string) => `/getprofile/${username}`,
       parser: (res: any) => res?.followers || 0,
     },
     tiktok: {
-      host: 'tiktok-api23.p.rapidapi.com',
+      host: process.env.TIKTOK_HOST,
       path: (username: string) => `/api/user/info?uniqueId=${username}`,
       parser: (res: any) => res?.userInfo?.stats?.followerCount || 0,
     },
     x: {
-      host: 'twitter241.p.rapidapi.com',
+      host: process.env.X_HOST,
       path: (username: string) => `/user?username=${username}`,
       parser: (res: any) =>
         res?.result?.data?.user?.result?.legacy?.followers_count || 0,
