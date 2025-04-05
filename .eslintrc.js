@@ -25,7 +25,7 @@ module.exports = {
         caughtErrorsIgnorePattern: '^_', // Ignore unused catch variables starting with _
       },
     ],
-    '@typescript-eslint/no-explicit-any': 'warn', // Warn instead of error for `any`
+    '@typescript-eslint/no-explicit-any': 'off', // Warn instead of error for `any`
     'prettier/prettier': 'error', // Ensure Prettier formatting issues are treated as errors
   },
 };

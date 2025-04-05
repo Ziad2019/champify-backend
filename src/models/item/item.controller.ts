@@ -17,7 +17,7 @@ export class ItemController {
   constructor(private readonly itemService: ItemService) {}
 
   @Post()
-  @UseInterceptors(createGenericFilesInterceptor('./uploads/items'))
+  @UseInterceptors(createGenericFilesInterceptor('./uploads/athletes'))
   async create(
     @Body() createItemDto: CreateItemDto,
     @UploadedFiles() files: Express.Multer.File[],

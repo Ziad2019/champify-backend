@@ -17,11 +17,10 @@ export class SportService {
     return await this.sportModel.find();
   }
 
-  async getIdByName(name: string): Promise<string> {
-    const sport = await this.sportModel.findOne({ name });
-    if (!sport) {
-      throw new NotFoundException(`Sport with name ${name} not found`);
+  async findOne(id: string): Promise<void> {
+    const rank = await this.sportModel.findById(id);
+    if (!rank) {
+      throw new NotFoundException(`Rank with id not found`);
     }
-    return sport._id.toString();
   }
 }

@@ -8,10 +8,10 @@ import { CountryModule } from './models/country/country.module';
 import { SportModule } from './models/sport/sport.module';
 import { AttachmentModule } from './models/attachment/attachment.module';
 import { AthleteModule } from './models/athlete/athlete.module';
-import { BankModule } from './models/bank/bank.module';
-import { CampaignModule } from './models/campaign/campaign.module';
 import { ItemModule } from './models/item/item.module';
 import { AppService } from './app.service';
+import { RankModule } from './models/rank/rank.module';
+import { CategoryModule } from './models/category/category.module';
 
 @Module({
   imports: [
@@ -28,12 +28,12 @@ import { AppService } from './app.service';
     AthleteModule,
     AttachmentModule,
     AuthModule,
-    BankModule,
-    CampaignModule,
     CountryModule,
     SportModule,
     ItemModule,
     UserModule,
+    RankModule,
+    CategoryModule,
   ],
   controllers: [AppController],
   providers: [AppService],

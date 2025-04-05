@@ -1,8 +1,10 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import mongoose, { Model } from 'mongoose';
-import { request } from 'https';
-import { URL } from 'url';
 import { Athlete } from './athlete.schema';
 import { CreateAthleteDto } from './dtos/create-athlete.dto';
 import { UpdateAthleteDto } from './dtos/update-athlete.dto';
@@ -10,55 +12,51 @@ import { CountryService } from '../country/country.service';
 import { SportService } from '../sport/sport.service';
 import { APIFeatures } from 'src/shared/utils/api-features.utils';
 import { TimeUtils } from 'src/shared/utils/time.utils';
+import { SocialMediaService } from '../social-media/social-media.service';
+import { ItemService } from '../item/item.service';
+import { CategoryService } from '../category/category.service';
+import { RankService } from '../rank/rank.service';
+import { isMongoId } from 'class-validator';
 
 @Injectable()
 export class AthleteService {
-  private readonly platformConfig = {
-    instagram: {
-      host: process.env.INSTAGRAM_HOST,
-      path: (username: string) => `/getprofile/${username}`,
-      parser: (res: any) => res?.followers || 0,
-    },
-    tiktok: {
-      host: process.env.TIKTOK_HOST,
-      path: (username: string) => {
-        const cleanUsername = username.startsWith('@') ? username.slice(1) : username;
-        return `/api/user/info?uniqueId=${cleanUsername}`;
-      },
-      parser: (res: any) => res?.userInfo?.stats?.followerCount || 0,
-    },
-    x: {
-      host: process.env.X_HOST,
-      path: (username: string) => `/user?username=${username}`,
-      parser: (res: any) =>
-        res?.result?.data?.user?.result?.legacy?.followers_count || 0,
-    },
-  };
-
   constructor(
     @InjectModel(Athlete.name) private athleteModel: Model<Athlete>,
     private sportService: SportService,
     private countryService: CountryService,
-  ) { }
+    private readonly socialMediaService: SocialMediaService,
+    private readonly itemService: ItemService,
+    private readonly categoryService: CategoryService,
+    private readonly rankService: RankService,
+  ) {}
 
   async create(dto: CreateAthleteDto): Promise<Athlete> {
-    return await this.athleteModel.create(dto);
+    const { socialMedia, signatureItems, ...data } = dto;
+    const refrenceProps = [];
+    const athlete = await this.athleteModel.create(data);
+    if (socialMedia) {
+      refrenceProps.push(
+        this.socialMediaService.handleSocialMediaAccounts(
+          dto.socialMedia,
+          athlete._id.toString(),
+        ),
+      );
+    }
+    if (signatureItems) {
+      refrenceProps.push(
+        this.itemService.handleAthleteItems(
+          signatureItems,
+          athlete._id.toString(),
+        ),
+      );
+    }
+    await Promise.all([...refrenceProps]);
+    return athlete;
   }
 
-  // Update the findAll method
   async findAll(query: any): Promise<Athlete[]> {
-    // Count documents first for pagination
+    await this.checkRefrenceValues(query);
     const countDocuments = await this.athleteModel.countDocuments();
-
-    // Resolve sport and country references
-    if (query.sport) {
-      query.sport = await this.sportService.getIdByName(query.sport);
-    }
-    if (query.country) {
-      query.country = await this.countryService.getIdByName(query.country);
-    }
-
-    // Transform age filters to date filters
     const preparedQuery = TimeUtils.prepareAgeFilters(query);
 
     // Base query with proper field selection
@@ -68,13 +66,13 @@ export class AthleteService {
         name: 1,
         rank: 1,
         category: 1,
+        sport: 1,
         'generalInfo.photo': 1,
         'sportAndAchievements.atpItfRanking': 1,
-        sport: 1,
       })
       .populate({
-        path: 'sport',
-        select: 'name',
+        path: 'sport rank category',
+        select: 'name logo',
       });
 
     // Apply API features
@@ -104,46 +102,38 @@ export class AthleteService {
       },
       { $unwind: '$sport' },
 
-      // Lookup banking info
+      // Lookup rank data
       {
         $lookup: {
-          from: 'bankinginfos',
-          localField: 'bankingInfo',
+          from: 'ranks',
+          localField: 'rank',
           foreignField: '_id',
-          as: 'bankingInfo',
+          as: 'rank',
         },
       },
-      { $unwind: { path: '$bankingInfo', preserveNullAndEmptyArrays: true } },
+      { $unwind: '$rank' },
 
-      // Lookup campaigns
+      // Lookup sport data
       {
         $lookup: {
-          from: 'campaigns',
-          localField: '_id',
-          foreignField: 'athlete',
-          as: 'campaigns',
+          from: 'categories',
+          localField: 'category',
+          foreignField: '_id',
+          as: 'category',
         },
       },
+      { $unwind: '$category' },
 
-      // Lookup items
+      // Lookup sport data
       {
         $lookup: {
-          from: 'items',
-          localField: '_id',
-          foreignField: 'athlete',
-          as: 'items',
+          from: 'countries',
+          localField: 'country',
+          foreignField: '_id',
+          as: 'country',
         },
       },
-
-      // Lookup attachments
-      {
-        $lookup: {
-          from: 'attachments',
-          localField: '_id',
-          foreignField: 'athlete',
-          as: 'attachments',
-        },
-      },
+      { $unwind: '$country' },
 
       // Project to shape the final output
       {
@@ -154,11 +144,12 @@ export class AthleteService {
             sportAndAchievements: '$sportAndAchievements',
             socialMedia: '$socialMedia',
             sponsors: '$sponsors',
+            campaign: '$campaign',
             sport: '$sport',
+            rank: '$rank',
+            category: '$category',
           },
-          campaigns: 1,
           items: 1,
-          attachments: 1,
         },
       },
     ]);
@@ -172,148 +163,68 @@ export class AthleteService {
 
   async update(id: string, dto: UpdateAthleteDto): Promise<Athlete> {
     const data = { ...dto };
+    // First fetch the existing athlete to preserve nested fields
+    const existingAthlete = await this.athleteModel.findById(id);
+    if (!existingAthlete) throw new NotFoundException('Athlete not found');
 
-    // Resolve references
-    await this.resolveReferences(data);
+    // Handle nested objects by merging with existing data
+    const nestedFields = [
+      'generalInfo',
+      'sportAndAchievements',
+      'charitable',
+      'campaign',
+      'bankingInfo',
+    ];
 
-    // Process social media accounts
-    if (data.socialMedia?.length) {
-      data.socialMedia = await this.processSocialMedia(data.socialMedia);
+    nestedFields.forEach((field) => {
+      if (
+        data[field] &&
+        typeof data[field] === 'object' &&
+        !Array.isArray(data[field])
+      ) {
+        data[field] = {
+          ...existingAthlete[field]?.toObject(),
+          ...data[field],
+        };
+      }
+    });
+
+    const { sponsors, articles, ...otherFields } = data;
+    const updateOperation: any = { ...otherFields };
+
+    const arrayUpdates: any = {};
+    if (sponsors?.length) arrayUpdates.sponsors = { $each: sponsors };
+    if (articles?.length) arrayUpdates.articles = { $each: articles };
+
+    const updateOptions = { new: true };
+    let updateResult;
+
+    if (Object.keys(arrayUpdates).length > 0) {
+      await this.athleteModel.updateOne({ _id: id }, { $push: arrayUpdates });
+
+      updateResult = await this.athleteModel.findByIdAndUpdate(
+        id,
+        updateOperation,
+        updateOptions,
+      );
+    } else {
+      updateResult = await this.athleteModel.findByIdAndUpdate(
+        id,
+        updateOperation,
+        updateOptions,
+      );
     }
 
-    // Prepare update operations
-    const { sponsors, socialMedia, articles, ...otherFields } = data;
-    const nestedFields = ['generalInfo', 'sportAndAchievements', 'charitable'];
-    const flattenedData = this.flattenUpdateObject(otherFields, nestedFields);
-
-    // Build update operation
-    const updateOps: any = { $set: flattenedData };
-
-    // Add array fields if they exist
-    if (sponsors?.length) updateOps.$push = { sponsors: { $each: sponsors } };
-    if (socialMedia?.length)
-      updateOps.$push = {
-        ...updateOps.$push,
-        socialMedia: { $each: socialMedia },
-      };
-    if (articles?.length)
-      updateOps.$push = { ...updateOps.$push, articles: { $each: articles } };
-
-    // Update and return
-    const athlete = await this.athleteModel.findByIdAndUpdate(id, updateOps, {
-      new: true,
-    });
-    if (!athlete) throw new NotFoundException('Athlete not found');
-    return athlete;
+    return updateResult;
   }
 
-  private async fetchAPI(host: string, path: string): Promise<any> {
-    return new Promise((resolve, reject) => {
-      const data: Buffer[] = [];
-
-      const req = request(
-        {
-          method: 'GET',
-          hostname: host,
-          path,
-          headers: {
-            'X-RapidAPI-Key': process.env.RAPIDAPI_KEY,
-            'X-RapidAPI-Host': host,
-          },
-        },
-        (res) => {
-          res.on('data', (chunk) => data.push(chunk));
-          res.on('end', () => {
-            try {
-              const parsedData = JSON.parse(Buffer.concat(data).toString());
-              resolve(parsedData);
-            } catch (error) {
-              resolve(null);
-            }
-          });
-        }
-      );
-
-      req.on('error', (error) => {
-        resolve(null); // Resolve with null instead of rejecting to avoid breaking the flow
-      });
-
-      // Set timeout to avoid hanging requests
-      req.setTimeout(10000, () => {
-        req.destroy();
-        resolve(null);
-      });
-
-      req.end();
-    });
-  }
-  private extractUsername(link: string): string {
-    const url = new URL(link);
-    return url.pathname.split('/').filter(Boolean).pop() || '';
-  }
-
-  private async resolveReferences(data: any): Promise<void> {
-    if (data.sport)
-      data.sport = await this.sportService.getIdByName(data.sport);
-    if (data.country)
-      data.country = await this.countryService.getIdByName(data.country);
-  }
-
-  private async processSocialMedia(accounts: any[]): Promise<any[]> {
-    return Promise.all(
-      accounts.map(async (account) => {
-        // Normalize platform name to lowercase
-        const platformName = account.name.toLowerCase();
-
-        // Skip processing if the platform isn't supported
-        if (!this.platformConfig[platformName]) {
-          return account;
-        }
-        // Extract username from the link
-        const username = this.extractUsername(account.link);
-        if (!username) {
-          return account;
-        }
-
-        const config = this.platformConfig[platformName];
-
-        // Use existing followers if available, otherwise fetch from API
-        let followers = account.followers;
-
-        if (!followers) {
-          const apiResponse = await this.fetchAPI(config.host, config.path(username));
-          if (apiResponse) {
-            followers = config.parser(apiResponse);
-          } else {
-          }
-        }
-
-        return {
-          ...account,
-          followers: followers || 0,
-        };
-      })
-    );
-  }
-
-  private flattenUpdateObject(updateDto: any, nestedFields: string[]): any {
-    return Object.entries(updateDto).reduce((acc, [key, value]) => {
-      if (value === undefined) return acc;
-
-      if (
-        nestedFields.includes(key) &&
-        typeof value === 'object' &&
-        value !== null &&
-        !Array.isArray(value)
-      ) {
-        Object.entries(value).forEach(([nestedKey, nestedValue]) => {
-          if (nestedValue !== undefined)
-            acc[`${key}.${nestedKey}`] = nestedValue;
-        });
-      } else {
-        acc[key] = value;
+  async checkRefrenceValues(query) {
+    const checks = ['sport', 'country', 'category', 'rank'];
+    for (const check of checks) {
+      const currentValue = query[check];
+      if (currentValue && !isMongoId(currentValue)) {
+        throw new BadRequestException('Invalid mongo id format...');
       }
-      return acc;
-    }, {});
+    }
   }
 }

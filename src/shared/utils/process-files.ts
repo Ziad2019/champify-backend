@@ -2,27 +2,41 @@ export function processUploadedFiles(dto: any, files: Express.Multer.File[]) {
   if (!files?.length) return;
 
   for (const file of files) {
-    // Handle both flat and nested fields (like "processStatus[images]")
-    const fieldPath = file.fieldname.replace(']', '').split('[');
-    let target = dto;
-    // Find or create the target location
-    for (let i = 0; i < fieldPath.length - 1; i++) {
-      const part = fieldPath[i];
-      target[part] = target[part] || {};
-      target = target[part];
+    // Improved regex to properly extract all parts
+    const matches = file.fieldname.match(/(\w+)(?:\[(\d+)\])?\[(\w+)\]/);
+    if (!matches) {
+      // Handle simple fields
+      dto[file.fieldname] = `${file.destination.slice(1)}/${file.filename}`;
+      continue;
     }
 
-    const lastKey = fieldPath[fieldPath.length - 1];
-    target[lastKey] = target[lastKey] || [];
-    target[lastKey].push(`${file.destination.slice(1)}/${file.filename}`);
+    const [_, fieldName, arrayIndex, propertyName] = matches;
+
+    if (arrayIndex !== undefined) {
+      // Handle nested array fields
+      dto[fieldName] = dto[fieldName] || [];
+      dto[fieldName][parseInt(arrayIndex)] =
+        dto[fieldName][parseInt(arrayIndex)] || {};
+      dto[fieldName][parseInt(arrayIndex)][propertyName] =
+        `${file.destination.slice(1)}/${file.filename}`;
+    } else {
+      // Handle nested object fields
+      dto[fieldName] = dto[fieldName] || {};
+      dto[fieldName][propertyName] =
+        `${file.destination.slice(1)}/${file.filename}`;
+    }
   }
 
-  // Flatten single-file arrays
+  // Flatten single-file arrays if needed
   const flattenArrays = (obj: any) => {
     Object.keys(obj).forEach((key) => {
-      if (Array.isArray(obj[key]) && obj[key].length === 1) {
+      if (
+        Array.isArray(obj[key]) &&
+        obj[key].length === 1 &&
+        !Array.isArray(obj[key][0])
+      ) {
         obj[key] = obj[key][0];
-      } else if (typeof obj[key] === 'object') {
+      } else if (typeof obj[key] === 'object' && obj[key] !== null) {
         flattenArrays(obj[key]);
       }
     });
