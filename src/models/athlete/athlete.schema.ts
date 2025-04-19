@@ -3,26 +3,23 @@ import { Document, Schema as MongooseSchema } from 'mongoose';
 
 @Schema({ timestamps: true })
 export class Athlete extends Document {
-  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'User' })
-  user: MongooseSchema.Types.ObjectId;
-
   @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'Sport' })
   sport: MongooseSchema.Types.ObjectId;
 
   @Prop()
   name: string;
 
-  @Prop()
-  country: string;
+  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'Country' })
+  country: MongooseSchema.Types.ObjectId;
 
-  @Prop()
-  rank: string;
+  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'Rank' })
+  rank: MongooseSchema.Types.ObjectId;
+
+  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'Category' })
+  category: MongooseSchema.Types.ObjectId;
 
   @Prop()
   age: Date;
-
-  @Prop()
-  category: string;
 
   @Prop({
     type: {
@@ -64,6 +61,27 @@ export class Athlete extends Document {
     club: string;
   };
 
+  @Prop({
+    type: {
+      fund: Number,
+      goal: String,
+      brief: String,
+      photo: String,
+      video: String,
+      totalCards: Number,
+      cardPriceUsd: Number,
+    },
+  })
+  campaign: {
+    fund: number;
+    goal: string;
+    brief: string;
+    photo: string;
+    video: string;
+    totalCards: number;
+    cardPriceUsd: number;
+  };
+
   @Prop([
     {
       name: String,
@@ -73,19 +91,6 @@ export class Athlete extends Document {
   sponsors: {
     name: string;
     link: string;
-  }[];
-
-  @Prop([
-    {
-      name: String,
-      link: String,
-      followers: Number,
-    },
-  ])
-  socialMedia: {
-    name: string;
-    link: string;
-    followers: number;
   }[];
 
   @Prop([String])
@@ -102,8 +107,16 @@ export class Athlete extends Document {
     link: string;
   };
 
-  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'Bank' })
-  bankingInfo: MongooseSchema.Types.ObjectId;
+  @Prop({
+    type: {
+      iban: String,
+      accountNumber: Number,
+    },
+  })
+  bankingInfo: {
+    iban: string;
+    accountNumber: string;
+  };
 }
 
 export const AthleteSchema = SchemaFactory.createForClass(Athlete);
@@ -116,6 +129,10 @@ const setAthletePhoto = (doc: Athlete) => {
 
   if (doc.generalInfo?.photo) {
     doc.generalInfo.photo = addBaseUrl(doc.generalInfo.photo);
+  }
+
+  if (doc.campaign?.photo) {
+    doc.campaign.photo = addBaseUrl(doc.campaign.photo);
   }
 };
 

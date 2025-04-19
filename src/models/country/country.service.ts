@@ -18,11 +18,10 @@ export class CountryService {
     return await this.countryModel.find();
   }
 
-  async getIdByName(name: string): Promise<string> {
-    const country = await this.countryModel.findOne({ name });
+  async findOne(id: string): Promise<void> {
+    const country = await this.countryModel.findById(id);
     if (!country) {
-      throw new NotFoundException(`Country with name "${name}" not found`);
+      throw new NotFoundException(`Country with id not found`);
     }
-    return country._id.toString();
   }
 }
