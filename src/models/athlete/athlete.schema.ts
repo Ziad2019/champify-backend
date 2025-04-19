@@ -121,6 +121,7 @@ export class Athlete extends Document {
 
 export const AthleteSchema = SchemaFactory.createForClass(Athlete);
 
+
 const setAthletePhoto = (doc: Athlete) => {
   const baseUrl = process.env.BASE_URL || '';
 
