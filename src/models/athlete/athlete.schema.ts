@@ -115,7 +115,7 @@ export class Athlete extends Document {
   })
   bankingInfo: {
     iban: string;
-    accountNumber: string;
+    accountNumber: number;
   };
 }
 
