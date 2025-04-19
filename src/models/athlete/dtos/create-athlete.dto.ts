@@ -152,7 +152,7 @@ class BankDto {
   @IsString()
   iban: string;
 
-  @IsString()
+  @IsNumber()
   accountNumber: string;
 }
 

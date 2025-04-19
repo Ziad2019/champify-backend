@@ -115,7 +115,7 @@ export class Athlete extends Document {
   })
   bankingInfo: {
     iban: string;
-    accountNumber: string;
+    accountNumber: number;
   };
 }
 
@@ -134,8 +134,11 @@ const setAthletePhoto = (doc: Athlete) => {
   if (doc.campaign?.photo) {
     doc.campaign.photo = addBaseUrl(doc.campaign.photo);
   }
+
+  if (doc.campaign?.video) {
+    doc.campaign.video = addBaseUrl(doc.campaign.video);
+  }
 };
 
-// Add the hooks for image URLs
 AthleteSchema.post('init', setAthletePhoto);
 AthleteSchema.post('save', setAthletePhoto);
