@@ -6,10 +6,12 @@ import {
   UseInterceptors,
   Param,
   UploadedFiles,
+  Put,
 } from '@nestjs/common';
 import { AttachmentService } from './attachment.service';
 import { createGenericFilesInterceptor } from 'src/shared/interceptors/file.interceptor';
 import { processUploadedFiles } from 'src/shared/utils/process-files';
+import { UpdateAttachmentDto } from './dtos/update-attachment.dto';
 
 @Controller('attachments')
 export class AttachmentController {
@@ -25,8 +27,19 @@ export class AttachmentController {
     return await this.attachmentService.create(createAttachmentDto);
   }
 
-  @Get(':athleteId')
-  async findByAthlete(@Param('athleteId') athleteId: string) {
-    return await this.attachmentService.findByAthlete(athleteId);
+  @Get(':userId')
+  async findAttachmentsForUser(@Param('userId') userId: string) {
+    return await this.attachmentService.findAttachmentsForUser(userId);
+  }
+
+  @Put(':id')
+  @UseInterceptors(createGenericFilesInterceptor('./uploads/attachments'))
+  async updateOne(
+    @Param('id') id: string,
+    @Body() updateAttachmentDto: UpdateAttachmentDto,
+    @UploadedFiles() files: Express.Multer.File[],
+  ) {
+    processUploadedFiles(updateAttachmentDto, files);
+    return await this.attachmentService.updateOne(id, updateAttachmentDto);
   }
 }

@@ -8,49 +8,57 @@ import mongoose, { Model } from 'mongoose';
 import { Athlete } from './athlete.schema';
 import { CreateAthleteDto } from './dtos/create-athlete.dto';
 import { UpdateAthleteDto } from './dtos/update-athlete.dto';
-import { CountryService } from '../country/country.service';
-import { SportService } from '../sport/sport.service';
 import { APIFeatures } from 'src/shared/utils/api-features.utils';
 import { TimeUtils } from 'src/shared/utils/time.utils';
 import { SocialMediaService } from '../social-media/social-media.service';
 import { ItemService } from '../item/item.service';
-import { CategoryService } from '../category/category.service';
-import { RankService } from '../rank/rank.service';
 import { isMongoId } from 'class-validator';
+import { AthleteCardService } from '../athlete-card/athlete-card.service';
 
 @Injectable()
 export class AthleteService {
   constructor(
     @InjectModel(Athlete.name) private athleteModel: Model<Athlete>,
-    private sportService: SportService,
-    private countryService: CountryService,
     private readonly socialMediaService: SocialMediaService,
     private readonly itemService: ItemService,
-    private readonly categoryService: CategoryService,
-    private readonly rankService: RankService,
+    private readonly athleteCardService: AthleteCardService,
   ) {}
 
   async create(dto: CreateAthleteDto): Promise<Athlete> {
-    const { socialMedia, signatureItems, ...data } = dto;
-    const refrenceProps = [];
+    const { socialMedia, signatureItems, cardInfo, ...data } = dto;
+    let promisedSocialMedia, promisedSignatureItems, promisedCardInfo;
+
     const athlete = await this.athleteModel.create(data);
+
     if (socialMedia) {
-      refrenceProps.push(
-        this.socialMediaService.handleSocialMediaAccounts(
-          dto.socialMedia,
-          athlete._id.toString(),
-        ),
+      promisedSocialMedia = this.socialMediaService.handleSocialMediaAccounts(
+        dto.socialMedia,
+        athlete._id.toString(),
       );
     }
+
     if (signatureItems) {
-      refrenceProps.push(
-        this.itemService.handleAthleteItems(
-          signatureItems,
-          athlete._id.toString(),
-        ),
+      promisedSignatureItems = this.itemService.handleAthleteItems(
+        signatureItems,
+        athlete._id.toString(),
       );
     }
-    await Promise.all([...refrenceProps]);
+
+    if (cardInfo) {
+      promisedCardInfo = this.athleteCardService.create({
+        ...cardInfo,
+        athlete: athlete._id.toString(),
+      });
+    }
+
+    const [_, __, card] = await Promise.all([
+      promisedSocialMedia,
+      promisedSignatureItems,
+      promisedCardInfo,
+    ]);
+
+    athlete.cardInfo = card._id.toString();
+    await athlete.save();
     return athlete;
   }
 
@@ -113,7 +121,7 @@ export class AthleteService {
       },
       { $unwind: '$rank' },
 
-      // Lookup sport data
+      // Lookup category data
       {
         $lookup: {
           from: 'categories',
@@ -124,7 +132,7 @@ export class AthleteService {
       },
       { $unwind: '$category' },
 
-      // Lookup sport data
+      // Lookup country data
       {
         $lookup: {
           from: 'countries',
@@ -134,6 +142,17 @@ export class AthleteService {
         },
       },
       { $unwind: '$country' },
+
+      // Lookup card info
+      {
+        $lookup: {
+          from: 'athletecards', // Make sure this matches your actual collection name in MongoDB
+          localField: 'cardInfo',
+          foreignField: '_id',
+          as: 'cardInfo',
+        },
+      },
+      { $unwind: { path: '$cardInfo', preserveNullAndEmptyArrays: true } }, // Using preserveNullAndEmptyArrays to handle athletes without cards
 
       // Project to shape the final output
       {
@@ -148,6 +167,7 @@ export class AthleteService {
             sport: '$sport',
             rank: '$rank',
             category: '$category',
+            cardInfo: '$cardInfo', // Include cardInfo in the projection
           },
           items: 1,
         },
