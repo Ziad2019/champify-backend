@@ -12,6 +12,10 @@ import { ItemModule } from './models/item/item.module';
 import { AppService } from './app.service';
 import { RankModule } from './models/rank/rank.module';
 import { CategoryModule } from './models/category/category.module';
+import { CartModule } from './models/cart/cart.module';
+import { InvestorModule } from './models/investor/investor.module';
+import { AthleteCardModule } from './models/athlete-card/athlete-card.module';
+import { InvestorStockModule } from './models/investor-stock/investor-stock.module';
 
 @Module({
   imports: [
@@ -34,6 +38,10 @@ import { CategoryModule } from './models/category/category.module';
     UserModule,
     RankModule,
     CategoryModule,
+    CartModule,
+    InvestorModule,
+    AthleteCardModule,
+    InvestorStockModule,
   ],
   controllers: [AppController],
   providers: [AppService],

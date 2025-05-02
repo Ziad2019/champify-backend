@@ -68,8 +68,6 @@ export class Athlete extends Document {
       brief: String,
       photo: String,
       video: String,
-      totalCards: Number,
-      cardPriceUsd: Number,
     },
   })
   campaign: {
@@ -78,9 +76,10 @@ export class Athlete extends Document {
     brief: string;
     photo: string;
     video: string;
-    totalCards: number;
-    cardPriceUsd: number;
   };
+
+  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'AthleteCard' })
+  cardInfo: MongooseSchema.Types.ObjectId;
 
   @Prop([
     {
@@ -120,7 +119,6 @@ export class Athlete extends Document {
 }
 
 export const AthleteSchema = SchemaFactory.createForClass(Athlete);
-
 
 const setAthletePhoto = (doc: Athlete) => {
   const baseUrl = process.env.BASE_URL || '';
