@@ -26,14 +26,8 @@ export class AthleteService {
   async create(dto: CreateAthleteDto): Promise<Athlete> {
     const { socialMedia, signatureItems, cardInfo, ...data } = dto;
     let promisedSocialMedia, promisedSignatureItems, promisedCardInfo;
-    const athlete = await this.athleteModel.create(data);
 
-    if (socialMedia) {
-      promisedSocialMedia = this.socialMediaService.handleSocialMediaAccounts(
-        dto.socialMedia,
-        athlete._id.toString(),
-      );
-    }
+    const athlete = await this.athleteModel.create(data);
 
     if (signatureItems) {
       promisedSignatureItems = this.itemService.handleAthleteItems(
@@ -263,6 +257,7 @@ export class AthleteService {
         $project: {
           athlete: {
             _id: 1,
+            name: '$name',
             generalInfo: '$generalInfo',
             sportAndAchievements: '$sportAndAchievements',
             socialMedia: '$socialMedia',

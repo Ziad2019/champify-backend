@@ -19,6 +19,6 @@ export class RegisterUserDto {
 
   @IsNotEmpty()
   @IsString()
-  @IsEnum(UserType, { message: 'type must be either INVESTOR or ATHLETE' })
+  @IsEnum(UserType, { message: 'type must be either investor or admin' })
   type: UserType;
 }

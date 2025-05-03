@@ -9,7 +9,6 @@ import {
   IsEnum,
   IsBoolean,
 } from 'class-validator';
-// import { IsUnique } from '../custom validators/is-unique.validator';
 import { IProfile } from 'src/shared/interfaces/User.interface';
 import { UserType } from 'src/shared/interfaces/User.interface';
 
@@ -35,7 +34,7 @@ export class CreateUserDto {
   password?: string;
 
   @IsNotEmpty()
-  @IsEnum(UserType, { message: 'type must be either INVESTOR or ATHLETE' })
+  @IsEnum(UserType, { message: 'type must be either investor or admin' })
   type?: UserType;
 
   @IsOptional()
@@ -61,4 +60,7 @@ export class CreateUserDto {
 
   @IsOptional()
   otpExpiresAt?: Date;
+
+  @IsOptional()
+  picture: string;
 }

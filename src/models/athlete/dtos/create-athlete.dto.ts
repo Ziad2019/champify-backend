@@ -4,6 +4,7 @@ import {
   IsOptional,
   IsArray,
   ValidateNested,
+  IsMongoId,
 } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 import { PartialType } from '@nestjs/mapped-types';
@@ -52,15 +53,15 @@ class SportAndAchievementsDto {
 
   @IsOptional()
   @IsNumber()
-  numberOfTitles?: number;
+  numberOfTitles: number;
 
   @IsOptional()
   @IsNumber()
-  wins?: number;
+  wins: number;
 
   @IsOptional()
   @IsNumber()
-  losses?: number;
+  losses: number;
 
   @IsOptional()
   @IsString()
@@ -118,7 +119,13 @@ class BankDto {
   accountNumber: number;
 }
 
-class SocialMediaDto extends PartialType(CreateSocialMediaDto) {}
+class SocialMediaDto {
+  @IsMongoId()
+  socialMedia: string;
+
+  @IsNumber()
+  followers: number;
+}
 
 class ItemDto extends PartialType(CreateItemDto) {}
 
@@ -126,7 +133,7 @@ class CardInfoDto extends PartialType(CreateAthleteCardDto) {}
 
 export class CreateAthleteDto {
   @IsOptional()
-  @IsString()
+  @IsMongoId()
   sport?: string;
 
   @IsOptional()
@@ -134,15 +141,15 @@ export class CreateAthleteDto {
   name?: string;
 
   @IsOptional()
-  @IsString()
+  @IsMongoId()
   country?: string;
 
   @IsOptional()
-  @IsString()
+  @IsMongoId()
   category: string;
 
   @IsOptional()
-  @IsString()
+  @IsMongoId()
   rank?: string;
 
   @IsOptional()

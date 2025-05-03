@@ -15,19 +15,18 @@ import { VerifyOtpResetPasswordDto } from './dto/verify-otp-reset-password.dto';
 import { IUser } from 'src/shared/interfaces/User.interface';
 import { UserService } from 'src/models/user/user.service';
 import { CreateUserDto } from 'src/models/user/dto/create-user.dto';
-import { MailerService } from '@nestjs-modules/mailer';
+import { EmailService } from 'src/shared/email/email.service';
 
 @Injectable()
 export class AuthService {
   constructor(
     private jwtService: JwtService,
     private readonly userService: UserService,
-    private readonly mailerService: MailerService
+    private readonly emailService: EmailService,
   ) { }
 
   async validateUser(email: string, password: string): Promise<any> {
     const user: User = await this.userService.findByEmailWithPassword(email);
-
     if (user && user.isActive) {
       const isPasswordMatching = await bcrypt.compare(password, user.password);
       if (isPasswordMatching) {
@@ -49,9 +48,8 @@ export class AuthService {
   // Signup method that registers a new user
   async signup(user: CreateUserDto) {
     // Hash the password before storing it
-
     const saltRounds = 10;
-    const hashedPassword = await bcrypt.hash('user.password', saltRounds);
+    const hashedPassword = await bcrypt.hash(user.password, saltRounds);
 
     // Check if user already exists
     const existingUser = await this.userService.findByEmailWithPassword(
@@ -69,7 +67,6 @@ export class AuthService {
     });
 
     return createdUser;
-    // return plainToInstance(CreateUserDto, createdUser);
   }
 
   // Registration method
@@ -91,7 +88,7 @@ export class AuthService {
       otpExpiresAt,
     });
     // Send OTP via email
-    await this.sendOtpEmail(email, otp);
+    await this.emailService.sendVerificationCode(email, otp);
 
     return createdUser;
   }
@@ -124,88 +121,7 @@ export class AuthService {
   }
 
   private async sendOtpEmail(email: string, otp: number): Promise<void> {
-    this.mailerService
-      .sendMail({
-        to: email,
-        from: 'alyahmedgomaa@gmail.com',
-        subject: 'Welcome to champify ✔',
-        text: 'welcome ',
-        html: `<!DOCTYPE html>
-        <html lang="en">
-        <head>
-            <meta charset="UTF-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <title>Welcome Email</title>
-            <style>
-                body {
-                    font-family: Arial, sans-serif;
-                    background-color: #f4f4f4;
-                    margin: 0;
-                    padding: 0;
-                }
-                .container {
-                    background-color: #ffffff;
-                    margin: 0 auto;
-                    padding: 20px;
-                    max-width: 600px;
-                    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-                }
-                .header {
-                    background-color: #38B45C;
-                    color: white;
-                    padding: 10px;
-                    text-align: center;
-                }
-                .header h1{
-                  color: white !important
-                }
-                .content {
-                    padding: 20px;
-                    text-align: center;
-                }
-                .otp {
-                    font-size: 24px;
-                    font-weight: bold;
-                    color: #38B45C;
-                    margin: 20px 0;
-                }
-                .footer {
-                    background-color: #f4f4f4;
-                    color: #777777;
-                    padding: 10px;
-                    text-align: center;
-                }
-                .footer a {
-                    color: #38B45C;
-                    text-decoration: none;
-                }
-            </style>
-        </head>
-        <body>
-            <div class="container">
-                <div class="header">
-                    <h1 style="color:white">Welcome to Champify</h1>
-                </div>
-                <div class="content">
-                    <h2>Hi,</h2>
-                    <p>Thank you for registering with us! Please use the OTP below to verify your email address:</p>
-                    <div class="otp">${otp}</div>
-                    <p>This OTP is valid for the next 10 minutes. If you did not request this, please ignore this email.</p>
-                </div>
-                <div class="footer">
-                    <p>If you have any questions, feel free to <a href="mailto:support@company.com">contact our support team</a>.</p>
-                    <p>&copy; 2025 Champify. All Rights Reserved.</p>
-                </div>
-            </div>
-        </body>
-        </html>`,
-      })
-      .then((res) => {
-        console.log(res);
-      })
-      .catch((err) => {
-        console.log(err);
-      });
+    await this.emailService.sendVerificationCode(email, otp);
   }
 
   async setPassword(updatePasswordDto: UpdatePasswordDto): Promise<User> {
@@ -297,17 +213,7 @@ export class AuthService {
     email: string,
     otp: number,
   ): Promise<void> {
-    await this.mailerService.sendMail({
-      to: email,
-      from: 'no-reply@champify.com',
-      subject: 'Password Reset OTP',
-      html: `
-        <p>You have requested to reset your password. Use the OTP below to reset it:</p>
-        <h3>${otp}</h3>
-        <p>This OTP is valid for the next 10 minutes.</p>
-        <p>If you did not request this, please ignore this email.</p>
-      `,
-    });
+    await this.emailService.sendPasswordResetCode(email, otp);
   }
 
   async verifyOtpAndResetPassword(
@@ -336,15 +242,7 @@ export class AuthService {
     await user.save();
 
     // Optionally send a confirmation email
-    await this.mailerService.sendMail({
-      to: user.email,
-      from: 'no-reply@yourdomain.com',
-      subject: 'Your Password Has Been Changed',
-      html: `
-        <p>Your password has been successfully changed.</p>
-        <p>If you did not perform this action, please contact support immediately.</p>
-      `,
-    });
+    await this.emailService.verifyOtpAndResetPassword(user.email);
   }
 
   async validateGoogleUser(profile: any): Promise<any> {
@@ -360,7 +258,7 @@ export class AuthService {
         name: profile.firstName + profile.lastName,
         googleId: profile.googleId,
         isActive: true, // Mark the user as active
-        // picture: profile.picture,
+        picture: profile.picture,
       });
     }
 

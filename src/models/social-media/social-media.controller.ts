@@ -36,7 +36,7 @@ export class SocialMediaController {
     @Param('id') id: string,
     @Body() updateDto: UpdateSocialMediaDto,
   ): Promise<SocialMedia> {
-    return this.socialMediaService.update(id, updateDto);
+    return this.socialMediaService.updateOne(id, updateDto);
   }
 
   @Delete(':id')

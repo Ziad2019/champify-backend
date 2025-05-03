@@ -45,7 +45,7 @@ export class Athlete extends Document {
       atpItfRanking: Number,
       nationalRanking: Number,
       prizeMoney: Number,
-      NumberOfTitles: Number,
+      numberOfTitles: Number,
       wins: Number,
       losses: Number,
       club: String,
