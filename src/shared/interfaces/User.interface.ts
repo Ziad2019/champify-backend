@@ -28,5 +28,5 @@ export interface IProfile {
 
 export enum UserType {
   INVESTOR = 'investor',
-  ATHLETE = 'athlete',
+  ADMIN = 'admin',
 }

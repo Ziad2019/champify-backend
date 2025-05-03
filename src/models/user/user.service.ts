@@ -11,7 +11,7 @@ export class UserService {
     @InjectModel(User.name) private userModel: Model<CreateUserDto>,
   ) {}
 
-  async create(userData: CreateUserDto): Promise<User> {
+  async create(userData: any): Promise<User> {
     const newUser = await this.userModel.create(userData);
     return newUser;
   }
