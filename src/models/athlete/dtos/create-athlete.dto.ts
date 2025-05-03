@@ -2,7 +2,6 @@ import {
   IsString,
   IsNumber,
   IsOptional,
-  IsDate,
   IsArray,
   ValidateNested,
 } from 'class-validator';
@@ -147,9 +146,8 @@ export class CreateAthleteDto {
   rank?: string;
 
   @IsOptional()
-  @IsDate()
-  @Type(() => Date)
-  age: Date;
+  @IsNumber()
+  age: number;
 
   @IsOptional()
   @ValidateNested()

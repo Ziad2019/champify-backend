@@ -6,7 +6,7 @@ export function createGenericFilesInterceptor(destination: string) {
     storage: diskStorage({
       destination: destination,
       filename: (req, file, callback) => {
-        const fileName = `${file.originalname}`;
+        const fileName = `${Date.now()}-${file.originalname}`;
         callback(null, fileName);
       },
     }),
