@@ -139,5 +139,5 @@ const setAthletePhoto = (doc: Athlete) => {
   }
 };
 
-AthleteSchema.post('init', setAthletePhoto);
+AthleteSchema.post('init' as any, setAthletePhoto);
 AthleteSchema.post('save', setAthletePhoto);
