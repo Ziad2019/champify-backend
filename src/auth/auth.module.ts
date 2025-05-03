@@ -10,6 +10,7 @@ import { LocalStrategy } from './strategies/local.strategy';
 import { ConfigService } from '@nestjs/config';
 import { GoogleStrategy } from './strategies/google.strategy';
 import { UserModule } from 'src/models/user/user.module';
+import { MailerModule } from '@nestjs-modules/mailer';
 const configService = new ConfigService();
 
 @Module({
@@ -20,6 +21,17 @@ const configService = new ConfigService();
       signOptions: { expiresIn: '3d' },
     }),
     UserModule,
+    MailerModule.forRoot({
+      transport: {
+        host: 'smtp.gmail.com',
+        port: 587,
+        secure: false,
+        auth: {
+          user: 'alyahmedgomaa@gmail.com',
+          pass: 'Power@lyGomaa1196',
+        },
+      },
+    }),
   ],
   providers: [AuthService, JwtStrategy, LocalStrategy, GoogleStrategy],
   controllers: [AuthController],
