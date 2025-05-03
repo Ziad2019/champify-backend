@@ -3,6 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Rank } from './rank.schema';
 import { CreateRankDto } from './dto/create-rank.dto';
+import { UpdateRankDto } from './dto/update-rank.dto';
 
 @Injectable()
 export class RankService {
@@ -17,12 +18,35 @@ export class RankService {
     return await this.rankModel.find();
   }
 
-  async findOne(id: string): Promise<void> {
-    console.log(id);
+  async findOne(id: string): Promise<Rank> {
     const rank = await this.rankModel.findById(id);
-    console.log(rank, id);
     if (!rank) {
-      throw new NotFoundException(`Rank with id not found`);
+      throw new NotFoundException(`Rank with id ${id} not found`);
     }
+    return rank;
+  }
+
+  async update(id: string, updateRankDto: UpdateRankDto): Promise<Rank> {
+    const updatedRank = await this.rankModel.findByIdAndUpdate(
+      id,
+      updateRankDto,
+      { new: true },
+    );
+
+    if (!updatedRank) {
+      throw new NotFoundException(`Rank with id ${id} not found`);
+    }
+
+    return updatedRank;
+  }
+
+  async remove(id: string): Promise<{ deleted: boolean }> {
+    const result = await this.rankModel.findByIdAndDelete(id);
+
+    if (!result) {
+      throw new NotFoundException(`Rank with id ${id} not found`);
+    }
+
+    return { deleted: true };
   }
 }
