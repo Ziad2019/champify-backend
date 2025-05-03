@@ -2,7 +2,6 @@ import {
   IsString,
   IsNumber,
   IsOptional,
-  IsDate,
   IsArray,
   ValidateNested,
 } from 'class-validator';

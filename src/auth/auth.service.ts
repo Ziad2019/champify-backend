@@ -297,17 +297,17 @@ export class AuthService {
     email: string,
     otp: number,
   ): Promise<void> {
-    // await this.mailerService.sendMail({
-    //   to: email,
-    //   from: 'no-reply@champify.com',
-    //   subject: 'Password Reset OTP',
-    //   html: `
-    //     <p>You have requested to reset your password. Use the OTP below to reset it:</p>
-    //     <h3>${otp}</h3>
-    //     <p>This OTP is valid for the next 10 minutes.</p>
-    //     <p>If you did not request this, please ignore this email.</p>
-    //   `,
-    // });
+    await this.mailerService.sendMail({
+      to: email,
+      from: 'no-reply@champify.com',
+      subject: 'Password Reset OTP',
+      html: `
+        <p>You have requested to reset your password. Use the OTP below to reset it:</p>
+        <h3>${otp}</h3>
+        <p>This OTP is valid for the next 10 minutes.</p>
+        <p>If you did not request this, please ignore this email.</p>
+      `,
+    });
   }
 
   async verifyOtpAndResetPassword(
@@ -336,15 +336,15 @@ export class AuthService {
     await user.save();
 
     // Optionally send a confirmation email
-    // await this.mailerService.sendMail({
-    //   to: user.email,
-    //   from: 'no-reply@yourdomain.com',
-    //   subject: 'Your Password Has Been Changed',
-    //   html: `
-    //     <p>Your password has been successfully changed.</p>
-    //     <p>If you did not perform this action, please contact support immediately.</p>
-    //   `,
-    // });
+    await this.mailerService.sendMail({
+      to: user.email,
+      from: 'no-reply@yourdomain.com',
+      subject: 'Your Password Has Been Changed',
+      html: `
+        <p>Your password has been successfully changed.</p>
+        <p>If you did not perform this action, please contact support immediately.</p>
+      `,
+    });
   }
 
   async validateGoogleUser(profile: any): Promise<any> {
