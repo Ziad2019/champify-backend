@@ -7,6 +7,10 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
+import { PartialType } from '@nestjs/mapped-types';
+import { CreateItemDto } from 'src/models/item/dtos/create-item.dto';
+import { CreateSocialMediaDto } from 'src/models/social-media/dtos/create-social-media.dto';
+import { CreateAthleteCardDto } from 'src/models/athlete-card/dto/create-athlete-card.dto';
 
 class GeneralInfoDto {
   @IsOptional()
@@ -74,20 +78,6 @@ class SponsorDto {
   link?: string;
 }
 
-class SocialMediaDto {
-  @IsOptional()
-  @IsString()
-  platform?: string;
-
-  @IsOptional()
-  @IsString()
-  link?: string;
-
-  @IsOptional()
-  @IsNumber()
-  followers?: number;
-}
-
 class CharitableDto {
   @IsOptional()
   @IsString()
@@ -119,33 +109,6 @@ class CampaignDto {
   @IsOptional()
   @IsString()
   video?: string;
-
-  @IsOptional()
-  @IsNumber()
-  @Transform(({ value }) => Number(value))
-  totalCards?: number;
-
-  @IsOptional()
-  @IsNumber()
-  @Transform(({ value }) => Number(value))
-  cardPriceUsd: number;
-}
-
-class ItemDto {
-  @IsString()
-  name: string;
-
-  @IsNumber()
-  @Transform(({ value }) => Number(value))
-  price: number;
-
-  @IsOptional()
-  @IsString()
-  photo?: string;
-
-  @IsOptional()
-  @IsString()
-  bio?: string;
 }
 
 class BankDto {
@@ -153,8 +116,14 @@ class BankDto {
   iban: string;
 
   @IsNumber()
-  accountNumber: string;
+  accountNumber: number;
 }
+
+class SocialMediaDto extends PartialType(CreateSocialMediaDto) {}
+
+class ItemDto extends PartialType(CreateItemDto) {}
+
+class CardInfoDto extends PartialType(CreateAthleteCardDto) {}
 
 export class CreateAthleteDto {
   @IsOptional()
@@ -229,4 +198,9 @@ export class CreateAthleteDto {
   @ValidateNested({ each: true })
   @Type(() => CampaignDto)
   campaign?: CampaignDto;
+
+  @IsOptional()
+  @ValidateNested({ each: true })
+  @Type(() => CardInfoDto)
+  cardInfo: CardInfoDto;
 }

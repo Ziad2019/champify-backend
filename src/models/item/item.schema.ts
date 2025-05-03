@@ -7,7 +7,6 @@ export class Item extends Document {
     type: MongooseSchema.Types.ObjectId,
     ref: 'Athlete',
     required: true,
-    index: true,
   })
   athlete: MongooseSchema.Types.ObjectId;
 

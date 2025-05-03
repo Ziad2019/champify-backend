@@ -1,4 +1,3 @@
-import { Transform } from 'class-transformer';
 import { IsNotEmpty, IsString, IsNumber, IsOptional } from 'class-validator';
 
 export class CreateItemDto {
@@ -11,7 +10,6 @@ export class CreateItemDto {
 
   @IsNotEmpty()
   @IsNumber()
-  @Transform(({ value }) => Number(value))
   price: number;
 
   @IsOptional()

@@ -48,6 +48,6 @@ export class TimeUtils {
     const luxonDate = DateTime.fromJSDate(date, { zone: 'utc' }).setZone(
       'Asia/Riyadh',
     );
-    return luxonDate.setLocale(locale).toFormat('d MMMM yyyy');
+    return luxonDate.setLocale(locale).toFormat('EEEE d MMMM yyyy - h:mm a');
   }
 }

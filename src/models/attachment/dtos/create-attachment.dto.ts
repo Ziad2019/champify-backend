@@ -1,18 +1,14 @@
-import { IsNotEmpty, IsString } from 'class-validator';
+import { IsMongoId, IsOptional, IsString } from 'class-validator';
 
 export class CreateAttachmentDto {
-  @IsNotEmpty()
-  athlete: string;
+  @IsMongoId()
+  user: string;
 
-  @IsNotEmpty()
+  @IsOptional()
   @IsString()
   type: string;
 
-  @IsNotEmpty()
+  @IsOptional()
   @IsString()
   name: string;
-
-  @IsNotEmpty()
-  @IsString()
-  file: string;
 }
