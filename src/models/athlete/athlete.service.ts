@@ -77,10 +77,15 @@ export class AthleteService {
         sport: 1,
         'generalInfo.photo': 1,
         'sportAndAchievements.atpItfRanking': 1,
+        cardInfo: 1,
       })
       .populate({
         path: 'sport rank category',
         select: 'name logo',
+      })
+      .populate({
+        path: 'cardInfo',
+        select: 'priceUsd',
       });
 
     // Apply API features

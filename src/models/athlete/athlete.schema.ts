@@ -19,7 +19,7 @@ export class Athlete extends Document {
   category: MongooseSchema.Types.ObjectId;
 
   @Prop()
-  age: Date;
+  age: number;
 
   @Prop({
     type: {
