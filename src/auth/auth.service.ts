@@ -22,8 +22,8 @@ export class AuthService {
   constructor(
     private jwtService: JwtService,
     private readonly userService: UserService,
-    private readonly mailerService: MailerService,
-  ) {}
+    private readonly mailerService: MailerService
+  ) { }
 
   async validateUser(email: string, password: string): Promise<any> {
     const user: User = await this.userService.findByEmailWithPassword(email);

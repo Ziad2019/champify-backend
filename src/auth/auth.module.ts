@@ -38,4 +38,4 @@ const configService = new ConfigService();
   providers: [AuthService, JwtStrategy, LocalStrategy, GoogleStrategy],
   controllers: [AuthController],
 })
-export class AuthModule {}
+export class AuthModule { }
