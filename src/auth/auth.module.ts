@@ -21,19 +21,21 @@ const configService = new ConfigService();
       signOptions: { expiresIn: '3d' },
     }),
     UserModule,
-    MailerModule.forRoot({
-      transport: {
-        host: 'smtp.gmail.com',
-        port: 587,
-        secure: false,
-        auth: {
-          user: 'alyahmedgomaa@gmail.com',
-          pass: 'Power@lyGomaa1196',
+    MailerModule.forRootAsync({
+      useFactory: async (configService: ConfigService) => ({
+        transport: {
+          host: 'smtp.gmail.com',
+          port: 587,
+          secure: false,
+          auth: {
+            user: 'alyahmedgomaa@gmail.com',
+            pass: 'password',
+          },
         },
-      },
+      }),
     }),
   ],
   providers: [AuthService, JwtStrategy, LocalStrategy, GoogleStrategy],
   controllers: [AuthController],
 })
-export class AuthModule {}
+export class AuthModule { }
