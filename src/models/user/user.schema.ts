@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document } from 'mongoose';
+import { Document, Schema as MongooseSchema } from 'mongoose';
 import { Exclude } from 'class-transformer';
 import { IsOptional } from 'class-validator';
 import { IProfile } from 'src/shared/interfaces/User.interface';
@@ -58,6 +58,12 @@ export class User extends Document {
 
   @Prop()
   updatedAt?: Date;
+
+  @Prop([{ type: MongooseSchema.Types.ObjectId, ref: 'Sport' }])
+  sports?: MongooseSchema.Types.ObjectId[];
+
+  @Prop([{ type: MongooseSchema.Types.ObjectId, ref: 'Country' }])
+  countries?: MongooseSchema.Types.ObjectId[];
 }
 export type UserDocument = User & Document;
 

@@ -1,17 +1,27 @@
 // user-response.dto.ts
 
-import { Expose } from 'class-transformer';
+import { Expose, Transform } from 'class-transformer';
 // import { ProfileDto } from './profile.dto';
 
 export class UserResponseDto {
   @Expose()
+  @Transform(({ obj }) => obj._id.toString())
   _id: string;
 
   @Expose()
-  userName: string;
+  name: string;
 
   @Expose()
   email: string;
+
+  @Expose()
+  type: string;
+
+  @Expose()
+  sports: any[];
+
+  @Expose()
+  countries: any[];
 
   //   @Expose()
   //   @Type(() => ProfileDto)

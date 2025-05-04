@@ -1,7 +1,7 @@
 import { Types } from 'mongoose';
 export interface IUser {
   _id?: Types.ObjectId;
-  userName: string;
+  name: string;
   email: string;
   otp?: number;
   profile?: IProfile;
@@ -17,6 +17,8 @@ export interface IUser {
   appleId?: string; // Will store Apple ID if signed up via Apple OAuth
   createdAt?: Date;
   updatedAt?: Date;
+  sports?: Types.ObjectId[]; // Array of references to Sport collection
+  countries?: Types.ObjectId[]; // Array of references to Country collection
 }
 
 export interface IProfile {

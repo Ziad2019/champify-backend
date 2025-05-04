@@ -13,7 +13,7 @@ export class EmailService {
       this.logger.error('SendGrid API key is not defined in environment variables');
     }
     sgMail.setApiKey(apiKey);
-    
+
     // Use a domain-specific email rather than generic no-reply
     this.senderEmail = process.env.SENDER_EMAIL || 'support@champify.com';
     this.senderName = process.env.SENDER_NAME || 'Champify Support';
@@ -90,11 +90,8 @@ export class EmailService {
           }
         }
       };
-      console.log(email);
-      
-      const result = await sgMail.send(msg);
-      console.log(result);
-      return result;
+
+      return await sgMail.send(msg);
     } catch (error) {
       this.logger.error(`Failed to send verification code to ${email}: ${error.message}`);
       throw error;
@@ -179,7 +176,7 @@ export class EmailService {
       throw error;
     }
   }
-  
+
   async verifyOtpAndResetPassword(email: string) {
     try {
       const msg = {
