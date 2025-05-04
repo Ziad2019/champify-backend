@@ -17,10 +17,15 @@ export class ItemService {
   }
 
   async handleAthleteItems(items: any, athleteId: string) {
-    const createdItems = [];
-    for (const item of items) {
-      createdItems.push(this.create({ ...item, athlete: athleteId }));
-    }
-    await Promise.all([...createdItems]);
+    if (!items) return []; // Handle undefined/null
+
+    // Convert single item to array if needed
+    const itemsArray = Array.isArray(items) ? items : [items];
+
+    const createdItems = itemsArray.map((item) =>
+      this.create({ ...item, athlete: athleteId }),
+    );
+
+    return Promise.all(createdItems);
   }
 }

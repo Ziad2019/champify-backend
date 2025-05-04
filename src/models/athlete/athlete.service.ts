@@ -16,6 +16,8 @@ import { AthleteCardService } from '../athlete-card/athlete-card.service';
 import { Sport } from '../sport/sport.schema';
 import { Rank } from '../rank/rank.schema';
 import { Country } from '../country/country.schema';
+import { TimeUtils } from 'src/shared/utils/time.utils';
+import { I18nContext } from 'nestjs-i18n';
 
 @Injectable()
 export class AthleteService {
@@ -30,8 +32,8 @@ export class AthleteService {
   ) {}
 
   async create(dto: CreateAthleteDto): Promise<Athlete> {
-    const { socialMedia, signatureItems, cardInfo, ...data } = dto;
-    let promisedSocialMedia, promisedSignatureItems, promisedCardInfo;
+    const { signatureItems, stockInfo, ...data } = dto;
+    let promisedSocialMedia, promisedSignatureItems, promisedStockInfo;
 
     const athlete = await this.athleteModel.create(data);
 
@@ -42,9 +44,9 @@ export class AthleteService {
       );
     }
 
-    if (cardInfo) {
-      promisedCardInfo = this.athleteCardService.create({
-        ...cardInfo,
+    if (stockInfo) {
+      promisedStockInfo = this.athleteCardService.create({
+        ...stockInfo,
         athlete: athlete._id.toString(),
       });
     }
@@ -52,10 +54,10 @@ export class AthleteService {
     const [_, __, card] = await Promise.all([
       promisedSocialMedia,
       promisedSignatureItems,
-      promisedCardInfo,
+      promisedStockInfo,
     ]);
 
-    athlete.cardInfo = card._id.toString();
+    athlete.stockInfo = card._id.toString();
     await athlete.save();
     return athlete;
   }
@@ -63,7 +65,7 @@ export class AthleteService {
   async findAll(query: any): Promise<Athlete[]> {
     await this.checkRefrenceValues(query);
     const countDocuments = await this.athleteModel.countDocuments();
-
+    const preparedQuery = TimeUtils.prepareAgeFilters(query);
     // Base query with proper field selection
     const baseQuery = this.athleteModel
       .find()
@@ -74,26 +76,30 @@ export class AthleteService {
         sport: 1,
         'generalInfo.photo': 1,
         'sportAndAchievements.atpItfRanking': 1,
-        cardInfo: 1,
+        stockInfo: 1,
       })
       .populate({
         path: 'sport rank category',
         select: 'name logo',
       })
       .populate({
-        path: 'cardInfo',
+        path: 'stockInfo',
         select: 'priceUsd',
       });
 
     // Apply API features
-    const features = new APIFeatures(baseQuery, query)
+    const features = new APIFeatures(baseQuery, preparedQuery)
       .filter()
       .sort()
       .limitFields()
       .paginate(countDocuments);
 
     // Execute query
-    return await features.mongooseQuery;
+    const athletes = await features.mongooseQuery;
+    return this.athleteModel.schema.methods.toObjectLocalizedOnly(
+      athletes,
+      I18nContext.current().lang,
+    );
   }
 
   async getCategoryCounts(): Promise<{
@@ -320,91 +326,38 @@ export class AthleteService {
   }
 
   async findOne(id: string): Promise<any> {
-    const result = await this.athleteModel.aggregate([
-      // Match the athlete by ID
-      { $match: { _id: new mongoose.Types.ObjectId(id) } },
+    // First get the athlete with all the populated fields
+    const athlete = await this.athleteModel
+      .findById(id)
+      .populate('sport')
+      .populate('rank')
+      .populate('category')
+      .populate('country')
+      .populate('stockInfo')
+      .populate('socialMedia.media');
 
-      // Lookup sport data
-      {
-        $lookup: {
-          from: 'sports',
-          localField: 'sport',
-          foreignField: '_id',
-          as: 'sport',
-        },
-      },
-      { $unwind: '$sport' },
-
-      // Lookup rank data
-      {
-        $lookup: {
-          from: 'ranks',
-          localField: 'rank',
-          foreignField: '_id',
-          as: 'rank',
-        },
-      },
-      { $unwind: '$rank' },
-
-      // Lookup category data
-      {
-        $lookup: {
-          from: 'categories',
-          localField: 'category',
-          foreignField: '_id',
-          as: 'category',
-        },
-      },
-      { $unwind: '$category' },
-
-      // Lookup country data
-      {
-        $lookup: {
-          from: 'countries',
-          localField: 'country',
-          foreignField: '_id',
-          as: 'country',
-        },
-      },
-      { $unwind: '$country' },
-
-      // Lookup card info
-      {
-        $lookup: {
-          from: 'athletecards', // Make sure this matches your actual collection name in MongoDB
-          localField: 'cardInfo',
-          foreignField: '_id',
-          as: 'cardInfo',
-        },
-      },
-      { $unwind: { path: '$cardInfo', preserveNullAndEmptyArrays: true } }, // Using preserveNullAndEmptyArrays to handle athletes without cards
-
-      // Project to shape the final output
-      {
-        $project: {
-          athlete: {
-            _id: 1,
-            name: '$name',
-            generalInfo: '$generalInfo',
-            sportAndAchievements: '$sportAndAchievements',
-            socialMedia: '$socialMedia',
-            sponsors: '$sponsors',
-            campaign: '$campaign',
-            sport: '$sport',
-            rank: '$rank',
-            category: '$category',
-            cardInfo: '$cardInfo', // Include cardInfo in the projection
-          },
-          items: 1,
-        },
-      },
-    ]);
-
-    if (result.length === 0) {
-      throw new NotFoundException('No athlete exists for this ID');
+    if (!athlete) {
+      throw new NotFoundException(`Athlete with ID ${id} not found`);
     }
 
-    return result[0];
+    // Use aggregate to get investor stocks without importing the model
+    const investorStocksCount = await this.athleteModel.db
+      .collection('investorstocks')
+      .countDocuments({
+        athlete: new mongoose.Types.ObjectId(id),
+        stockType: 'buying',
+      });
+
+    const athleteData = this.athleteModel.schema.methods.toObjectLocalizedOnly(
+      athlete,
+      I18nContext.current().lang,
+    );
+
+    // Add the investor stocks to the athlete object
+    return {
+      athleteData,
+      investorStocksCount,
+    };
   }
 
   async update(id: string, dto: UpdateAthleteDto): Promise<Athlete> {
@@ -420,6 +373,7 @@ export class AthleteService {
       'charitable',
       'campaign',
       'bankingInfo',
+      'socialMedia',
     ];
 
     nestedFields.forEach((field) => {

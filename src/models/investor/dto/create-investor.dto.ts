@@ -1,14 +1,13 @@
-import { IsString, IsEmail, IsArray, IsOptional } from 'class-validator';
+import {
+  IsString,
+  IsArray,
+  IsOptional,
+  IsMongoId,
+} from 'class-validator';
 
 export class CreateInvestorDto {
-  @IsString()
-  name: string;
-
-  @IsEmail()
-  email: string;
-
-  @IsString()
-  password: string;
+  @IsMongoId()
+  _id: string;
 
   @IsArray()
   @IsString({ each: true })
@@ -19,4 +18,8 @@ export class CreateInvestorDto {
   @IsString({ each: true })
   @IsOptional()
   favAthletesCountries: string[];
+
+  @IsOptional()
+  @IsString()
+  bio: string;
 }

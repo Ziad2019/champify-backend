@@ -4,18 +4,29 @@ import { Model } from 'mongoose';
 import { User } from './user.schema';
 import { CreateUserDto } from './dto/create-user.dto';
 import { IUser } from 'src/shared/interfaces/User.interface';
+import { InvestorService } from '../investor/investor.service';
 
 @Injectable()
 export class UserService {
   constructor(
+<<<<<<< HEAD
     @InjectModel(User.name) private userModel: Model<User>,
   ) { }
+=======
+    @InjectModel(User.name) private userModel: Model<CreateUserDto>,
+    private readonly investorSerivce: InvestorService,
+  ) {}
+>>>>>>> 3491645b970d5d4ac38d9cb67d54f285a8f87a68
 
   async create(userData: any): Promise<User> {
     const newUser = await this.userModel.create(userData);
+    if (newUser.type == 'investor') {
+      await this.investorSerivce.create({ _id: newUser._id.toString() });
+    }
     return newUser;
   }
 
+<<<<<<< HEAD
   async findAll(): Promise<User[]> {
     return this.userModel.find()
       .populate('sports')
@@ -38,6 +49,14 @@ export class UserService {
     return this.userModel.findOne({ email })
       .populate('sports')
       .populate('countries');
+=======
+  async findAll(): Promise<IUser[]> {
+    return await this.userModel.find();
+  }
+
+  async findOne(email: string) {
+    return await this.userModel.findOne({ email });
+>>>>>>> 3491645b970d5d4ac38d9cb67d54f285a8f87a68
   }
 
   async update(id: string, updateUserDto: any): Promise<User | null> {
@@ -60,6 +79,7 @@ export class UserService {
   }
 
   async findByEmail(email: string): Promise<User | null> {
+<<<<<<< HEAD
     return this.userModel.findOne({ email })
       .populate('sports')
       .populate('countries')
@@ -71,11 +91,18 @@ export class UserService {
       .populate('sports')
       .populate('countries')
       .exec();
+=======
+    return await this.userModel.findOne({ email });
+  }
+
+  async findOneBy(args: any): Promise<User | null> {
+    return await this.userModel.findOne({ ...args });
+>>>>>>> 3491645b970d5d4ac38d9cb67d54f285a8f87a68
   }
 
   // If you need to include the password (e.g., for authentication), you must explicitly select it
   async findByEmailWithPassword(email: string): Promise<User | null> {
-    return this.userModel.findOne({ email }).select('+password').exec();
+    return await this.userModel.findOne({ email }).select('+password');
   }
 
   async updateOneByEmail(email: string, updateData: any): Promise<User | null> {

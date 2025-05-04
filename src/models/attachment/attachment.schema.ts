@@ -38,5 +38,5 @@ const setAttachmentPhoto = (doc: Attachment) => {
   }
 };
 
-AttachmentSchema.post('init' as any, setAttachmentPhoto);
-AttachmentSchema.post('save', setAttachmentPhoto);
+AttachmentSchema.post<Attachment>('init', setAttachmentPhoto);
+AttachmentSchema.post<Attachment>('save', setAttachmentPhoto);

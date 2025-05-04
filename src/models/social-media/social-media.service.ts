@@ -9,14 +9,14 @@ import { UpdateSocialMediaDto } from './dtos/update-social-media.dto';
 export class SocialMediaService {
   constructor(
     @InjectModel(SocialMedia.name) private socialMediaModel: Model<SocialMedia>,
-  ) { }
+  ) {}
 
   async create(createDto: CreateSocialMediaDto): Promise<SocialMedia> {
     return await this.socialMediaModel.create(createDto);
   }
 
   async findAll(): Promise<SocialMedia[]> {
-    return this.socialMediaModel.find();
+    return await this.socialMediaModel.find();
   }
 
   async findOne(id: string): Promise<SocialMedia> {
@@ -29,8 +29,15 @@ export class SocialMediaService {
     return socialMedia;
   }
 
-  async updateOne(id: string, updateSocialMediaDto: UpdateSocialMediaDto): Promise<SocialMedia> {
-    const socialMedia = await this.socialMediaModel.findByIdAndUpdate(id, updateSocialMediaDto, { new: true });
+  async updateOne(
+    id: string,
+    updateSocialMediaDto: UpdateSocialMediaDto,
+  ): Promise<SocialMedia> {
+    const socialMedia = await this.socialMediaModel.findByIdAndUpdate(
+      id,
+      updateSocialMediaDto,
+      { new: true },
+    );
     if (!socialMedia) {
       throw new NotFoundException(
         `Social media account with ID ${id} not found`,
@@ -38,7 +45,6 @@ export class SocialMediaService {
     }
     return socialMedia;
   }
-
 
   async remove(id: string): Promise<void> {
     const result = await this.socialMediaModel.findByIdAndDelete(id);
@@ -48,5 +54,4 @@ export class SocialMediaService {
       );
     }
   }
-
 }

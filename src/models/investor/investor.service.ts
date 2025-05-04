@@ -1,5 +1,4 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { CreateInvestorDto } from './dto/create-investor.dto';
 import { UpdateInvestorDto } from './dto/update-investor.dto';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
@@ -10,7 +9,7 @@ export class InvestorService {
   constructor(
     @InjectModel(Investor.name) private investorModel: Model<Investor>,
   ) {}
-  async create(createInvestorDto: CreateInvestorDto) {
+  async create(createInvestorDto: any) {
     return await this.investorModel.create(createInvestorDto);
   }
 

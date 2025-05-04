@@ -12,5 +12,6 @@ import { Investor, InvestorSchema } from './investor.schema';
   ],
   controllers: [InvestorController],
   providers: [InvestorService],
+  exports: [InvestorService],
 })
 export class InvestorModule {}

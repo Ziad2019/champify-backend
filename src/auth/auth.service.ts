@@ -23,7 +23,7 @@ export class AuthService {
     private jwtService: JwtService,
     private readonly userService: UserService,
     private readonly emailService: EmailService,
-  ) { }
+  ) {}
 
   async validateUser(email: string, password: string): Promise<any> {
     const user: User = await this.userService.findByEmailWithPassword(email);
@@ -79,6 +79,7 @@ export class AuthService {
     // Set OTP expiration time (15 minutes from now)
     const otpExpiresAt = new Date(Date.now() + 15 * 60 * 1000);
 
+<<<<<<< HEAD
     // Check if user already exists
     const existingUser = await this.userService.findByEmail(email);
 
@@ -114,10 +115,29 @@ export class AuthService {
       otpExpiresAt,
     });
     
+=======
+    // Create new user if he is not exist
+    const existedUser = await this.userService.findByEmail(email);
+    let createdUser = null;
+    if (!existedUser)
+      createdUser = await this.userService.create({
+        email,
+        name,
+        otp,
+        type,
+        otpExpiresAt,
+      });
+    else {
+      existedUser.otp = otp;
+      existedUser.otpExpiresAt = otpExpiresAt;
+      await existedUser.save();
+    }
+
+>>>>>>> 3491645b970d5d4ac38d9cb67d54f285a8f87a68
     // Send OTP via email
     await this.emailService.sendVerificationCode(email, otp);
 
-    return createdUser;
+    return createdUser ? createdUser : existedUser;
   }
 
   // OTP verification method
@@ -125,7 +145,6 @@ export class AuthService {
     const { email, otp } = verifyOtpDto;
 
     const user = await this.userService.findOne(email);
-
     if (user.otpExpiresAt < new Date())
       throw new BadRequestException('OTP has expired.');
     if (!user) throw new BadRequestException('User not found.');
@@ -145,10 +164,6 @@ export class AuthService {
   // Helper method to generate OTP
   private generateOtp(): number {
     return Math.floor(1000 + Math.random() * 9000); // 4-digit OTP
-  }
-
-  private async sendOtpEmail(email: string, otp: number): Promise<void> {
-    await this.emailService.sendVerificationCode(email, otp);
   }
 
   async setPassword(updatePasswordDto: UpdatePasswordDto): Promise<User> {

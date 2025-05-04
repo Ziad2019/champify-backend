@@ -23,5 +23,5 @@ const setSportLogo = (doc: Sport) => {
 };
 
 // Add the hooks for image URLs
-SportSchema.post('init' as any, setSportLogo);
-SportSchema.post('save', setSportLogo);
+SportSchema.post<Sport>('init', setSportLogo);
+SportSchema.post<Sport>('save', setSportLogo);
