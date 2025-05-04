@@ -37,5 +37,10 @@ const setItemLogo = (doc: Item) => {
 };
 
 // Add the hooks for image URLs
+<<<<<<< HEAD
 ItemSchema.post<Item>('init', setItemLogo);
 ItemSchema.post<Item>('save', setItemLogo);
+=======
+ItemSchema.post('init' as any, setItemLogo);
+ItemSchema.post('save', setItemLogo);
+>>>>>>> 3a1c357a1616a5855caa0fb103e20f3126f36644
