@@ -1,9 +1,10 @@
-import { IsString, IsNumber, IsOptional, IsUrl } from 'class-validator';
+import { IsString, IsOptional } from 'class-validator';
 
 export class CreateSocialMediaDto {
   @IsString()
-  platform: string;
-  
+  name: string;
+
+  @IsOptional()
   @IsString()
   logo: string;
 }

@@ -1,13 +1,27 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document, Schema as MongooseSchema } from 'mongoose';
+import { TimeUtils } from 'src/shared/utils/time.utils';
+import * as mongooseI18n from 'mongoose-i18n-localize';
 
-@Schema({ timestamps: true })
+@Schema({
+  timestamps: true,
+  toJSON: {
+    virtuals: true,
+    transform: (doc, ret) => {
+      delete ret.id;
+      return ret;
+    },
+  },
+})
 export class Athlete extends Document {
   @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'Sport' })
   sport: MongooseSchema.Types.ObjectId;
 
-  @Prop()
-  name: string;
+  @Prop({ type: Object, required: true, i18n: true })
+  name: {
+    en: string;
+    ar: string;
+  };
 
   @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'Country' })
   country: MongooseSchema.Types.ObjectId;
@@ -19,7 +33,7 @@ export class Athlete extends Document {
   category: MongooseSchema.Types.ObjectId;
 
   @Prop()
-  age: number;
+  dateOfBirth: Date;
 
   @Prop({
     type: {
@@ -45,7 +59,6 @@ export class Athlete extends Document {
       atpItfRanking: Number,
       nationalRanking: Number,
       prizeMoney: Number,
-      numberOfTitles: Number,
       wins: Number,
       losses: Number,
       club: String,
@@ -55,7 +68,6 @@ export class Athlete extends Document {
     atpItfRanking: number;
     nationalRanking: number;
     prizeMoney: number;
-    numberOfTitles: number;
     wins: number;
     losses: number;
     club: string;
@@ -79,17 +91,17 @@ export class Athlete extends Document {
   };
 
   @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'AthleteCard' })
-  cardInfo: MongooseSchema.Types.ObjectId;
+  stockInfo: MongooseSchema.Types.ObjectId;
 
   @Prop([
     {
       name: String,
-      link: String,
+      logo: String,
     },
   ])
   sponsors: {
     name: string;
-    link: string;
+    logo: string;
   }[];
 
   @Prop([String])
@@ -105,6 +117,28 @@ export class Athlete extends Document {
     name: string;
     link: string;
   };
+
+  @Prop([
+    {
+      media: { type: MongooseSchema.Types.ObjectId, ref: 'SocialMedia' },
+      followers: Number,
+    },
+  ])
+  socialMedia: {
+    media: MongooseSchema.Types.ObjectId;
+    followers: number;
+  }[];
+
+  @Prop([
+    {
+      count: Number,
+      logo: String,
+    },
+  ])
+  titlesHistory: {
+    count: number;
+    logo: string;
+  }[];
 
   @Prop({
     type: {
@@ -137,7 +171,35 @@ const setAthletePhoto = (doc: Athlete) => {
   if (doc.campaign?.video) {
     doc.campaign.video = addBaseUrl(doc.campaign.video);
   }
+
+  if (doc.sponsors) {
+    doc.sponsors.forEach((sponsor) => {
+      if (sponsor.logo) {
+        sponsor.logo = addBaseUrl(sponsor.logo);
+      }
+    });
+  }
+
+  if (doc.titlesHistory) {
+    doc.titlesHistory.forEach((title) => {
+      if (title.logo) {
+        title.logo = addBaseUrl(title.logo);
+      }
+    });
+  }
 };
 
-AthleteSchema.post('init', setAthletePhoto);
-AthleteSchema.post('save', setAthletePhoto);
+AthleteSchema.post<Athlete>('init', setAthletePhoto);
+AthleteSchema.post<Athlete>('save', setAthletePhoto);
+
+AthleteSchema.virtual('numberOfTitles').get(function () {
+  return this.titlesHistory ? this.titlesHistory.length : 0;
+});
+AthleteSchema.virtual('age').get(function () {
+  return TimeUtils.calculateAge(this.dateOfBirth);
+});
+
+AthleteSchema.plugin(mongooseI18n, {
+  locales: ['en', 'ar'],
+  defaultLocale: 'en',
+});

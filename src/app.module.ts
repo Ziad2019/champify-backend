@@ -16,6 +16,7 @@ import { CartModule } from './models/cart/cart.module';
 import { InvestorModule } from './models/investor/investor.module';
 import { AthleteCardModule } from './models/athlete-card/athlete-card.module';
 import { InvestorStockModule } from './models/investor-stock/investor-stock.module';
+import { I18nConfigModule } from './i18n/i18n.module';
 
 @Module({
   imports: [
@@ -42,6 +43,7 @@ import { InvestorStockModule } from './models/investor-stock/investor-stock.modu
     InvestorModule,
     AthleteCardModule,
     InvestorStockModule,
+    I18nConfigModule,
   ],
   controllers: [AppController],
   providers: [AppService],

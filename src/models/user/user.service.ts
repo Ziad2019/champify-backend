@@ -4,24 +4,29 @@ import { Model } from 'mongoose';
 import { User } from './user.schema';
 import { CreateUserDto } from './dto/create-user.dto';
 import { IUser } from 'src/shared/interfaces/User.interface';
+import { InvestorService } from '../investor/investor.service';
 
 @Injectable()
 export class UserService {
   constructor(
     @InjectModel(User.name) private userModel: Model<CreateUserDto>,
+    private readonly investorSerivce: InvestorService,
   ) {}
 
   async create(userData: any): Promise<User> {
     const newUser = await this.userModel.create(userData);
+    if (newUser.type == 'investor') {
+      await this.investorSerivce.create({ _id: newUser._id.toString() });
+    }
     return newUser;
   }
 
   async findAll(): Promise<IUser[]> {
-    return this.userModel.find();
+    return await this.userModel.find();
   }
 
-  findOne(email: string) {
-    return this.userModel.findOne({ email });
+  async findOne(email: string) {
+    return await this.userModel.findOne({ email });
   }
 
   update(id: number, updateUserDto) {
@@ -33,15 +38,15 @@ export class UserService {
   }
 
   async findByEmail(email: string): Promise<User | null> {
-    return this.userModel.findOne({ email }).exec();
+    return await this.userModel.findOne({ email });
   }
 
   async findOneBy(args: any): Promise<User | null> {
-    return this.userModel.findOne({ ...args }).exec();
+    return await this.userModel.findOne({ ...args });
   }
 
   // If you need to include the password (e.g., for authentication), you must explicitly select it
   async findByEmailWithPassword(email: string): Promise<User | null> {
-    return this.userModel.findOne({ email }).select('+password').exec();
+    return await this.userModel.findOne({ email }).select('+password');
   }
 }

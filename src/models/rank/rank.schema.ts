@@ -26,5 +26,5 @@ const setRankLogo = (doc: Rank) => {
 };
 
 // Add the hooks for image URLs
-RankSchema.post('init', setRankLogo);
-RankSchema.post('save', setRankLogo);
+RankSchema.post<Rank>('init', setRankLogo);
+RankSchema.post<Rank>('save', setRankLogo);

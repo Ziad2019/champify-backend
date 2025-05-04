@@ -7,7 +7,7 @@ import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { LocalStrategy } from './strategies/local.strategy';
-import { ConfigModule, ConfigService } from '@nestjs/config';
+import { ConfigModule } from '@nestjs/config';
 import { GoogleStrategy } from './strategies/google.strategy';
 import { UserModule } from 'src/models/user/user.module';
 import { EmailModule } from 'src/shared/email/email.module';
@@ -23,9 +23,9 @@ import { EmailModule } from 'src/shared/email/email.module';
       signOptions: { expiresIn: process.env.EXPIRES_IN },
     }),
     UserModule,
-    EmailModule
+    EmailModule,
   ],
   providers: [AuthService, JwtStrategy, LocalStrategy, GoogleStrategy],
   controllers: [AuthController],
 })
-export class AuthModule { }
+export class AuthModule {}

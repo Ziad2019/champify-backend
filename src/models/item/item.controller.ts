@@ -26,7 +26,7 @@ export class ItemController {
     return this.itemService.create(createItemDto);
   }
 
-  @Get(':athleteId')
+  @Get('athlete/:athleteId')
   async findByAthlete(@Param('athleteId') athleteId: string) {
     return this.itemService.findByAthlete(athleteId);
   }

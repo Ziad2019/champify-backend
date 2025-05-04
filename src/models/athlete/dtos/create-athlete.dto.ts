@@ -5,11 +5,11 @@ import {
   IsArray,
   ValidateNested,
   IsMongoId,
+  IsDate,
 } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 import { PartialType } from '@nestjs/mapped-types';
 import { CreateItemDto } from 'src/models/item/dtos/create-item.dto';
-import { CreateSocialMediaDto } from 'src/models/social-media/dtos/create-social-media.dto';
 import { CreateAthleteCardDto } from 'src/models/athlete-card/dto/create-athlete-card.dto';
 
 class GeneralInfoDto {
@@ -38,6 +38,16 @@ class GeneralInfoDto {
   photo?: string;
 }
 
+class TitlesHistoryDto {
+  @IsOptional()
+  @IsNumber()
+  count: number;
+
+  @IsOptional()
+  @IsString()
+  logo: string;
+}
+
 class SportAndAchievementsDto {
   @IsOptional()
   @IsNumber()
@@ -50,10 +60,6 @@ class SportAndAchievementsDto {
   @IsOptional()
   @IsNumber()
   prizeMoney?: number;
-
-  @IsOptional()
-  @IsNumber()
-  numberOfTitles: number;
 
   @IsOptional()
   @IsNumber()
@@ -75,7 +81,7 @@ class SponsorDto {
 
   @IsOptional()
   @IsString()
-  link?: string;
+  logo?: string;
 }
 
 class CharitableDto {
@@ -121,23 +127,31 @@ class BankDto {
 
 class SocialMediaDto {
   @IsMongoId()
-  socialMedia: string;
+  media: string;
 
   @IsNumber()
   followers: number;
 }
 
+class NameLangsDto {
+  @IsString()
+  en: string;
+
+  @IsString()
+  ar: string;
+}
+
 class ItemDto extends PartialType(CreateItemDto) {}
 
-class CardInfoDto extends PartialType(CreateAthleteCardDto) {}
+class StockInfoDto extends PartialType(CreateAthleteCardDto) {}
 
 export class CreateAthleteDto {
   @IsOptional()
   @IsMongoId()
   sport?: string;
 
-  @IsOptional()
-  @IsString()
+  @ValidateNested()
+  @Type(() => NameLangsDto)
   name?: string;
 
   @IsOptional()
@@ -153,8 +167,8 @@ export class CreateAthleteDto {
   rank?: string;
 
   @IsOptional()
-  @IsNumber()
-  age: number;
+  @IsDate()
+  dateOfBirth: Date;
 
   @IsOptional()
   @ValidateNested()
@@ -206,6 +220,12 @@ export class CreateAthleteDto {
 
   @IsOptional()
   @ValidateNested({ each: true })
-  @Type(() => CardInfoDto)
-  cardInfo: CardInfoDto;
+  @Type(() => StockInfoDto)
+  stockInfo: StockInfoDto;
+
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => TitlesHistoryDto)
+  titlesHistory: TitlesHistoryDto[];
 }
