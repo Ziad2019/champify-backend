@@ -24,5 +24,5 @@ const setCountryFlag = (doc: Country) => {
 };
 
 // Add the hooks for image URLs
-CountrySchema.post('init' as any, setCountryFlag);
-CountrySchema.post('save', setCountryFlag);
+CountrySchema.post<Country>('init', setCountryFlag);
+CountrySchema.post<Country>('save', setCountryFlag);

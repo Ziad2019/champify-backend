@@ -38,6 +38,8 @@
     "luxon": "^3.6.1",
     "magic-bytes.js": "^1.10.0",
     "mongoose": "^8.10.0",
+    "mongoose-i18n-localize": "^0.3.0",
+    "nestjs-i18n": "^10.5.1",
     "passport-google-oauth20": "^2.0.0",
     "passport-jwt": "^4.0.1",
     "passport-local": "^1.0.0",

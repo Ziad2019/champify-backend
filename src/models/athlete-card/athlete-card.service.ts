@@ -16,7 +16,7 @@ export class AthleteCardService {
   async findByAthlete(athleteId: string) {
     const athlete = await this.athleteCardModel.findOne({ athlete: athleteId });
     if (!athlete) {
-      throw new NotFoundException('No athlete exist for this athlete id...');
+      throw new NotFoundException('No stock exist for this athlete id...');
     }
     return athlete;
   }
