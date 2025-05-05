@@ -79,7 +79,6 @@ export class AuthService {
     // Set OTP expiration time (15 minutes from now)
     const otpExpiresAt = new Date(Date.now() + 15 * 60 * 1000);
 
-<<<<<<< HEAD
     // Check if user already exists
     const existingUser = await this.userService.findByEmail(email);
 
@@ -115,29 +114,10 @@ export class AuthService {
       otpExpiresAt,
     });
     
-=======
-    // Create new user if he is not exist
-    const existedUser = await this.userService.findByEmail(email);
-    let createdUser = null;
-    if (!existedUser)
-      createdUser = await this.userService.create({
-        email,
-        name,
-        otp,
-        type,
-        otpExpiresAt,
-      });
-    else {
-      existedUser.otp = otp;
-      existedUser.otpExpiresAt = otpExpiresAt;
-      await existedUser.save();
-    }
-
->>>>>>> 3491645b970d5d4ac38d9cb67d54f285a8f87a68
     // Send OTP via email
     await this.emailService.sendVerificationCode(email, otp);
 
-    return createdUser ? createdUser : existedUser;
+    return createdUser;
   }
 
   // OTP verification method

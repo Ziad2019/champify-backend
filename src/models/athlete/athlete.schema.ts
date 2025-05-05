@@ -18,10 +18,10 @@ export class Athlete extends Document {
   sport: MongooseSchema.Types.ObjectId;
 
   @Prop({ type: Object, required: true, i18n: true })
-  name: {
-    en: string;
-    ar: string;
-  };
+  name_en: string;
+
+  @Prop({ type: Object, required: true, i18n: true })
+  name_ar: string;
 
   @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'Country' })
   country: MongooseSchema.Types.ObjectId;

@@ -9,7 +9,6 @@ import { Athlete } from './athlete.schema';
 import { CreateAthleteDto } from './dtos/create-athlete.dto';
 import { UpdateAthleteDto } from './dtos/update-athlete.dto';
 import { APIFeatures } from 'src/shared/utils/api-features.utils';
-import { SocialMediaService } from '../social-media/social-media.service';
 import { ItemService } from '../item/item.service';
 import { isMongoId } from 'class-validator';
 import { AthleteCardService } from '../athlete-card/athlete-card.service';
@@ -26,7 +25,6 @@ export class AthleteService {
     @InjectModel(Sport.name) private sportModel: Model<Sport>,
     @InjectModel(Rank.name) private rankModel: Model<Rank>,
     @InjectModel(Country.name) private countryModel: Model<Country>,
-    private readonly socialMediaService: SocialMediaService,
     private readonly itemService: ItemService,
     private readonly athleteCardService: AthleteCardService,
   ) {}
@@ -70,7 +68,8 @@ export class AthleteService {
     const baseQuery = this.athleteModel
       .find()
       .select({
-        name: 1,
+        name_en: 1,
+        name_ar: 1,
         rank: 1,
         category: 1,
         sport: 1,

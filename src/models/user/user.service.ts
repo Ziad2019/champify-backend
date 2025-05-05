@@ -9,14 +9,9 @@ import { InvestorService } from '../investor/investor.service';
 @Injectable()
 export class UserService {
   constructor(
-<<<<<<< HEAD
     @InjectModel(User.name) private userModel: Model<User>,
-  ) { }
-=======
-    @InjectModel(User.name) private userModel: Model<CreateUserDto>,
     private readonly investorSerivce: InvestorService,
-  ) {}
->>>>>>> 3491645b970d5d4ac38d9cb67d54f285a8f87a68
+  ) { }
 
   async create(userData: any): Promise<User> {
     const newUser = await this.userModel.create(userData);
@@ -26,37 +21,12 @@ export class UserService {
     return newUser;
   }
 
-<<<<<<< HEAD
-  async findAll(): Promise<User[]> {
-    return this.userModel.find()
-      .populate('sports')
-      .populate('countries')
-      .exec();
-  }
-
-  async findById(id: string): Promise<User | null> {
-    const user = await this.userModel.findById(id)
-      .populate('sports')
-      .populate('countries')
-      .exec();
-    if (!user) {
-      throw new NotFoundException(`User with ID ${id} not found`);
-    }
-    return user;
-  }
-
-  findOne(email: string) {
-    return this.userModel.findOne({ email })
-      .populate('sports')
-      .populate('countries');
-=======
   async findAll(): Promise<IUser[]> {
     return await this.userModel.find();
   }
 
   async findOne(email: string) {
     return await this.userModel.findOne({ email });
->>>>>>> 3491645b970d5d4ac38d9cb67d54f285a8f87a68
   }
 
   async update(id: string, updateUserDto: any): Promise<User | null> {
@@ -79,25 +49,11 @@ export class UserService {
   }
 
   async findByEmail(email: string): Promise<User | null> {
-<<<<<<< HEAD
-    return this.userModel.findOne({ email })
-      .populate('sports')
-      .populate('countries')
-      .exec();
-  }
-
-  async findOneBy(args: any): Promise<User | null> {
-    return this.userModel.findOne({ ...args })
-      .populate('sports')
-      .populate('countries')
-      .exec();
-=======
     return await this.userModel.findOne({ email });
   }
 
   async findOneBy(args: any): Promise<User | null> {
     return await this.userModel.findOne({ ...args });
->>>>>>> 3491645b970d5d4ac38d9cb67d54f285a8f87a68
   }
 
   // If you need to include the password (e.g., for authentication), you must explicitly select it
