@@ -41,6 +41,10 @@ class GeneralInfoDto {
 class TitlesHistoryDto {
   @IsOptional()
   @IsNumber()
+  @Transform(({ value }) => {
+    if (Array.isArray(value)) return Number(value[0]);
+    return Number(value);
+  })
   count: number;
 
   @IsOptional()
@@ -133,14 +137,6 @@ class SocialMediaDto {
   followers: number;
 }
 
-class NameLangsDto {
-  @IsString()
-  en: string;
-
-  @IsString()
-  ar: string;
-}
-
 class ItemDto extends PartialType(CreateItemDto) {}
 
 class StockInfoDto extends PartialType(CreateAthleteCardDto) {}
@@ -150,9 +146,11 @@ export class CreateAthleteDto {
   @IsMongoId()
   sport?: string;
 
-  @ValidateNested()
-  @Type(() => NameLangsDto)
-  name?: string;
+  @IsString()
+  name_en?: string;
+
+  @IsString()
+  name_ar?: string;
 
   @IsOptional()
   @IsMongoId()

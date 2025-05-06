@@ -131,14 +131,17 @@ export class Athlete extends Document {
 
   @Prop([
     {
-      count: Number,
+      count: String,
       logo: String,
     },
   ])
   titlesHistory: {
-    count: number;
+    count: string;
     logo: string;
   }[];
+
+  @Prop([{ type: MongooseSchema.Types.ObjectId, ref: 'Item' }])
+  signatureItems: MongooseSchema.Types.ObjectId[];
 
   @Prop({
     type: {

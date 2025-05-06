@@ -64,6 +64,12 @@ export class User extends Document {
 
   @Prop([{ type: MongooseSchema.Types.ObjectId, ref: 'Country' }])
   countries?: MongooseSchema.Types.ObjectId[];
+
+  @Prop([{ type: MongooseSchema.Types.ObjectId, ref: 'Athlete' }])
+  cart: MongooseSchema.Types.ObjectId[];
+
+  @Prop([{ type: MongooseSchema.Types.ObjectId, ref: 'Athlete' }])
+  ownedStocks: MongooseSchema.Types.ObjectId[];
 }
 export type UserDocument = User & Document;
 
