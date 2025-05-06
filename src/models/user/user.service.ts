@@ -35,10 +35,10 @@ export class UserService {
     if (!userExists) {
       throw new NotFoundException(`User with ID ${id} not found`);
     }
-    
+
     // Then perform the update
     return this.userModel.findByIdAndUpdate(
-      id, 
+      id,
       updateUserDto,
       { new: true }
     ).exec();
@@ -65,27 +65,67 @@ export class UserService {
     return this.userModel.findOneAndUpdate(
       { email },
       updateData,
-      { 
+      {
         new: true,  // Return the updated document
         upsert: false // Don't create a new document if not found
       }
     )
-    .populate('sports')
-    .populate('countries')
-    .exec();
+      .populate('sports')
+      .populate('countries')
+      .exec();
   }
 
   async updateOneById(id: string, updateData: any): Promise<User | null> {
     return this.userModel.findByIdAndUpdate(
       id,
       updateData,
-      { 
+      {
         new: true,  // Return the updated document
         upsert: false  // Don't create a new document if not found
       }
     )
-    .populate('sports')
-    .populate('countries')
-    .exec();
+      .populate('sports')
+      .populate('countries')
+      .exec();
+  }
+
+  buyAthleteCard(userId: string, athleteId: string) {
+    console.log('Adding to cart:', userId, athleteId);
+
+    // Make sure we're using the simple ID string, not a complex object
+    if (typeof userId !== 'string') {
+      console.error('Invalid userId type:', typeof userId);
+      throw new Error('userId must be a string');
+    }
+
+    return this.userModel.findByIdAndUpdate(
+      userId,  // Use userId directly as a string
+      { $addToSet: { cart: athleteId } },
+      { new: true }
+    );
+  }
+
+  addToOwnedStocks(userId: string, athleteId: string) {
+    return this.userModel.findByIdAndUpdate(
+      userId,
+      { $addToSet: { ownedStocks: athleteId } },
+      { new: true }
+    );
+  }
+
+  getOwnedStocks(userId: string) {
+    console.log(userId);
+    return this.userModel.findById(userId)
+      .select('ownedStocks')
+      .populate({
+        path: 'ownedStocks',
+        select: 'name_en name_ar rank category sport generalInfo.photo sportAndAchievements.atpItfRanking stockInfo',
+        populate: [
+          { path: 'sport', select: 'name logo' },
+          { path: 'rank', select: 'name logo' },
+          { path: 'category', select: 'name' },
+          { path: 'stockInfo', select: 'priceUsd' }
+        ]
+      });
   }
 }

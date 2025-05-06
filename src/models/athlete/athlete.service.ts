@@ -49,13 +49,16 @@ export class AthleteService {
       });
     }
 
-    const [_, __, card] = await Promise.all([
+    const [_, sigItems, card] = await Promise.all([
       promisedSocialMedia,
       promisedSignatureItems,
       promisedStockInfo,
     ]);
 
+    console.log(sigItems);
     athlete.stockInfo = card._id.toString();
+    athlete.signatureItems = sigItems;
+
     await athlete.save();
     return athlete;
   }
@@ -64,6 +67,21 @@ export class AthleteService {
     await this.checkRefrenceValues(query);
     const countDocuments = await this.athleteModel.countDocuments();
     const preparedQuery = TimeUtils.prepareAgeFilters(query);
+    
+    // Handle text search for name_en
+    if (preparedQuery.name_en) {
+      const nameFilter = preparedQuery.name_en;
+      delete preparedQuery.name_en;
+      
+      // For mongoose-i18n-localize, we need to use a different approach
+      // Add a regex search for name_en.en field
+      preparedQuery.$or = [
+        { 'name_en.en': { $regex: nameFilter, $options: 'i' } },
+        { 'name_en': { $regex: nameFilter, $options: 'i' } }
+      ];
+    }
+    
+    
     // Base query with proper field selection
     const baseQuery = this.athleteModel
       .find()
@@ -333,7 +351,11 @@ export class AthleteService {
       .populate('category')
       .populate('country')
       .populate('stockInfo')
-      .populate('socialMedia.media');
+      .populate('socialMedia.media')
+      .populate({
+        path: 'signatureItems',
+        model: 'Item'
+      });
 
     if (!athlete) {
       throw new NotFoundException(`Athlete with ID ${id} not found`);
