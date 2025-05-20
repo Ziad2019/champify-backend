@@ -118,7 +118,6 @@ export class InvestorStockService {
           { path: 'stockInfo', select: 'priceUsd' },
         ],
       })
-      .lean();
 
     return investorStocks;
   }
