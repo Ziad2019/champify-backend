@@ -17,7 +17,6 @@ import { InvestorModule } from './models/investor/investor.module';
 import { StockModule } from './models/stock/stock.module';
 import { InvestorStockModule } from './models/investor-stock/investor-stock.module';
 import { I18nConfigModule } from './i18n/i18n.module';
-import { Stock } from './models/stock/stock.schema';
 
 @Module({
   imports: [

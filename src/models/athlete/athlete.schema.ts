@@ -35,6 +35,9 @@ export class Athlete extends Document {
   @Prop()
   dateOfBirth: Date;
 
+  @Prop()
+  gender: string;
+
   @Prop({
     type: {
       height: Number,
