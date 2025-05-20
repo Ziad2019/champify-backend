@@ -6,6 +6,7 @@ import {
   ValidateNested,
   IsMongoId,
   IsDate,
+  IsEnum,
 } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 import { PartialType } from '@nestjs/mapped-types';
@@ -167,6 +168,10 @@ export class CreateAthleteDto {
   @IsOptional()
   @IsDate()
   dateOfBirth: Date;
+
+  @IsOptional()
+  @IsEnum(['male', 'female'])
+  gender: string;
 
   @IsOptional()
   @ValidateNested()
