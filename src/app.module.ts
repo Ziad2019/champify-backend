@@ -14,9 +14,10 @@ import { RankModule } from './models/rank/rank.module';
 import { CategoryModule } from './models/category/category.module';
 import { CartModule } from './models/cart/cart.module';
 import { InvestorModule } from './models/investor/investor.module';
-import { AthleteCardModule } from './models/athlete-card/athlete-card.module';
+import { StockModule } from './models/stock/stock.module';
 import { InvestorStockModule } from './models/investor-stock/investor-stock.module';
 import { I18nConfigModule } from './i18n/i18n.module';
+import { Stock } from './models/stock/stock.schema';
 
 @Module({
   imports: [
@@ -41,7 +42,7 @@ import { I18nConfigModule } from './i18n/i18n.module';
     CategoryModule,
     CartModule,
     InvestorModule,
-    AthleteCardModule,
+    StockModule,
     InvestorStockModule,
     I18nConfigModule,
   ],

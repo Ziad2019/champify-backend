@@ -5,7 +5,7 @@ import { Document, Schema as MongooseSchema } from 'mongoose';
   toJSON: { virtuals: true },
   toObject: { virtuals: true },
 })
-export class AthleteCard extends Document {
+export class Stock extends Document {
   @Prop({
     type: MongooseSchema.Types.ObjectId,
     ref: 'Athlete',
@@ -23,8 +23,4 @@ export class AthleteCard extends Document {
   priceUsd: number;
 }
 
-export const AthleteCardSchema = SchemaFactory.createForClass(AthleteCard);
-
-AthleteCardSchema.virtual('leftQuantity').get(function () {
-  return this.availableQuantity - this.soldQuantity;
-});
+export const StockSchema = SchemaFactory.createForClass(Stock);

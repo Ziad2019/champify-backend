@@ -1,14 +1,22 @@
-import { PartialType } from '@nestjs/mapped-types';
-import { CreateCartDto } from './create-cart.dto';
-import { IsEnum, IsOptional } from 'class-validator';
+import { IsOptional } from "class-validator";
 
-export enum CartStatus {
-  ACTIVE = 'active',
-  INACTIVE = 'inactive',
-}
-
-export class UpdateCartDto extends PartialType(CreateCartDto) {
+export class UpdateCartDto {
   @IsOptional()
-  @IsEnum(CartStatus)
-  status: string;
+  stockUpdates?: Array<{
+    stockId: string;
+    newQuantity: number;
+  }>;
+
+  @IsOptional()
+  newStocks?: Array<{
+    athlete: string;
+    quantity: number;
+    belongTo?: string; // Added to match create behavior
+  }>;
+
+  @IsOptional()
+  signatureItemUpdates?: {
+    add?: string[];
+    remove?: string[];
+  };
 }

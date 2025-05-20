@@ -1,6 +1,6 @@
 import { IsNumber, IsOptional, IsString } from 'class-validator';
 
-export class CreateAthleteCardDto {
+export class CreateStockDto {
   @IsOptional()
   @IsString()
   athlete: string;

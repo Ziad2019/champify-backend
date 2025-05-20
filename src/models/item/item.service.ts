@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Item } from './item.schema';
@@ -6,7 +6,7 @@ import { CreateItemDto } from './dtos/create-item.dto';
 
 @Injectable()
 export class ItemService {
-  constructor(@InjectModel(Item.name) private itemModel: Model<Item>) {}
+  constructor(@InjectModel(Item.name) private itemModel: Model<Item>) { }
 
   async create(createItemDto: CreateItemDto): Promise<Item> {
     return await this.itemModel.create(createItemDto);
@@ -14,6 +14,14 @@ export class ItemService {
 
   async findByAthlete(athleteId: string): Promise<Item[]> {
     return await this.itemModel.find({ athlete: athleteId });
+  }
+
+  async findById(id: string) {
+    const sigItem = await this.itemModel.findById(id).lean();
+    if (!sigItem) {
+      throw new NotFoundException('No item exist with this id...');
+    }
+    return sigItem;
   }
 
   async handleAthleteItems(items: any, athleteId: string) {

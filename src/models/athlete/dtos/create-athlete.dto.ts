@@ -10,7 +10,7 @@ import {
 import { Transform, Type } from 'class-transformer';
 import { PartialType } from '@nestjs/mapped-types';
 import { CreateItemDto } from 'src/models/item/dtos/create-item.dto';
-import { CreateAthleteCardDto } from 'src/models/athlete-card/dto/create-athlete-card.dto';
+import { CreateStockDto } from 'src/models/stock/dto/create-stock.dto';
 
 class GeneralInfoDto {
   @IsOptional()
@@ -139,7 +139,7 @@ class SocialMediaDto {
 
 class ItemDto extends PartialType(CreateItemDto) {}
 
-class StockInfoDto extends PartialType(CreateAthleteCardDto) {}
+class StockInfoDto extends PartialType(CreateStockDto) {}
 
 export class CreateAthleteDto {
   @IsOptional()

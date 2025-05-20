@@ -14,7 +14,7 @@ import { processUploadedFiles } from 'src/shared/utils/process-files';
 
 @Controller('items')
 export class ItemController {
-  constructor(private readonly itemService: ItemService) {}
+  constructor(private readonly itemService: ItemService) { }
 
   @Post()
   @UseInterceptors(createGenericFilesInterceptor('./uploads/athletes'))
@@ -24,6 +24,11 @@ export class ItemController {
   ) {
     processUploadedFiles(createItemDto, files);
     return this.itemService.create(createItemDto);
+  }
+
+  @Get(':id')
+  async findOne(@Param('id') id: string) {
+    return this.itemService.findById(id);
   }
 
   @Get('athlete/:athleteId')

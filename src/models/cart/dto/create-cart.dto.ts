@@ -1,17 +1,34 @@
-import { IsMongoId, IsNumber, IsOptional, Min } from 'class-validator';
+import { IsMongoId, IsNumber, IsString, IsOptional, IsEnum, ValidateNested, IsArray } from 'class-validator';
+import { Type } from 'class-transformer';
 
-export class CreateCartDto {
+export class StockItemDto {
   @IsMongoId()
   athlete: string;
 
+  @IsNumber()
+  quantity: number;
+
+  @IsString()
+  @IsOptional()
+  belongTo?: string;
+}
+
+export class CreateCartDto {
   @IsMongoId()
   investor: string;
 
-  @IsNumber()
-  @Min(1)
-  cardsQuantity: number;
-
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => StockItemDto)
   @IsOptional()
-  @IsMongoId()
-  stockBelongTo: string;
+  stocks?: StockItemDto[];
+
+  @IsArray()
+  @IsMongoId({ each: true })
+  @IsOptional()
+  signatureItems?: string[];
+  
+  @IsNumber()
+  @IsOptional()
+  totalPrice?: number;
 }
