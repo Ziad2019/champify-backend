@@ -11,7 +11,7 @@ import { UpdateAthleteDto } from './dtos/update-athlete.dto';
 import { APIFeatures } from 'src/shared/utils/api-features.utils';
 import { ItemService } from '../item/item.service';
 import { isMongoId } from 'class-validator';
-import { AthleteCardService } from '../athlete-card/athlete-card.service';
+import { StockService } from '../stock/stock.service';
 import { Sport } from '../sport/sport.schema';
 import { Rank } from '../rank/rank.schema';
 import { Country } from '../country/country.schema';
@@ -26,7 +26,7 @@ export class AthleteService {
     @InjectModel(Rank.name) private rankModel: Model<Rank>,
     @InjectModel(Country.name) private countryModel: Model<Country>,
     private readonly itemService: ItemService,
-    private readonly athleteCardService: AthleteCardService,
+    private readonly stockService: StockService,
   ) {}
 
   async create(dto: CreateAthleteDto): Promise<Athlete> {
@@ -43,20 +43,19 @@ export class AthleteService {
     }
 
     if (stockInfo) {
-      promisedStockInfo = this.athleteCardService.create({
+      promisedStockInfo = this.stockService.create({
         ...stockInfo,
         athlete: athlete._id.toString(),
       });
     }
 
-    const [_, sigItems, card] = await Promise.all([
+    const [_, sigItems, stock] = await Promise.all([
       promisedSocialMedia,
       promisedSignatureItems,
       promisedStockInfo,
     ]);
 
-    console.log(sigItems);
-    athlete.stockInfo = card._id.toString();
+    athlete.stockInfo = stock._id.toString();
     athlete.signatureItems = sigItems;
 
     await athlete.save();

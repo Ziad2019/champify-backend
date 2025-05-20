@@ -4,7 +4,7 @@ import { InvestorStockController } from './investor-stock.controller';
 import { MongooseModule } from '@nestjs/mongoose';
 import { InvestorStock, InvestorStockSchema } from './investor-stock.schema';
 import { CartModule } from '../cart/cart.module';
-import { AthleteCardModule } from '../athlete-card/athlete-card.module';
+import { StockModule } from '../stock/stock.module';
 import { AthleteModule } from '../athlete/athlete.module';
 
 @Module({
@@ -13,7 +13,7 @@ import { AthleteModule } from '../athlete/athlete.module';
       { name: InvestorStock.name, schema: InvestorStockSchema },
     ]),
     forwardRef(() => CartModule),
-    AthleteCardModule,
+    StockModule,
     AthleteModule,
   ],
   controllers: [InvestorStockController],

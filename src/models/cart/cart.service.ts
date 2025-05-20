@@ -8,55 +8,61 @@ import {
 import { CreateCartDto } from './dto/create-cart.dto';
 import { InjectModel } from '@nestjs/mongoose';
 import { Cart } from './cart.schema';
-import { Model } from 'mongoose';
-import { AthleteCardService } from '../athlete-card/athlete-card.service';
+import { Model, Types } from 'mongoose';
+import { StockService } from '../stock/stock.service';
 import { InvestorStockService } from 'src/models/investor-stock/investor-stock.service';
+import { ItemService } from '../item/item.service';
+import { availableMemory } from 'process';
+import { UpdateCartDto } from './dto/update-cart.dto';
 
 @Injectable()
 export class CartService {
   constructor(
     @InjectModel(Cart.name) private cartModel: Model<Cart>,
-    private readonly athleteCardService: AthleteCardService,
+    private readonly stockService: StockService,
     @Inject(forwardRef(() => InvestorStockService))
     private readonly investorStockService: InvestorStockService,
-  ) {}
+    private readonly signatureItemService: ItemService
+  ) { }
 
   async create(createCartDto: CreateCartDto) {
-    const [cart, athleteCardInfo] = await Promise.all([
-      this.cartModel.findOne({ investor: createCartDto.investor }),
-      this.athleteCardService.findByAthlete(createCartDto.athlete),
-    ]);
+    // Check for existing active cart
+    const cart = await this.cartModel.findOne({
+      investor: createCartDto.investor,
+      status: 'active'
+    });
 
-    // check if investor has an active cart
-    if (cart && cart.status == 'active') {
-      throw new BadRequestException(
-        'This investor already has an active cart...',
-      );
+    if (cart) {
+      throw new BadRequestException('This investor already has an active cart...');
     }
 
-    // if investor buy the cart from market place
-    if (createCartDto.stockBelongTo) {
-      const stockOwner = await this.investorStockService.findById(
-        createCartDto.stockBelongTo,
-      );
-      if (stockOwner.cardsQuantity < createCartDto.cardsQuantity) {
-        throw new BadRequestException('There is no available cards...');
+    // Validate all stocks
+    await Promise.all(createCartDto.stocks.map(async (stock) => {
+      if (stock.belongTo) {
+        // Validate stock from market place
+        const stockOwner = await this.investorStockService.findById(stock.belongTo);
+        if (stockOwner.ownedQuantity < stock.quantity) {
+          throw new BadRequestException('There is no available stocks...');
+        }
+      } else {
+        // Validate stock from athlete it self
+        const stockInfo = await this.stockService.findByAthlete(stock.athlete);
+        if (stockInfo.availableQuantity < stock.quantity) {
+          throw new BadRequestException("This athlete doesn't have available stocks...");
+        }
       }
-    }
+    }));
 
-    // if investor doesn't buy from the market place
-    else {
-      // check if there is no available cards
-      if (athleteCardInfo.availableQuantity < createCartDto.cardsQuantity) {
-        throw new BadRequestException(
-          "This athelte doesn't have available cards...",
-        );
-      }
-    }
+    // // Validate all signature items
+    // await Promise.all(createCartDto.signatureItems.map(async (itemId) => {
+    //   const sigItem = await this.signatureItemService.findById(itemId);
 
-    const currrentCart = await this.cartModel.create(createCartDto);
-    await this.calculateTotalPrice(currrentCart, athleteCardInfo.priceUsd);
-    return currrentCart;
+    // }))
+
+    // Create the cart after all validations pass
+    const createdCart = await this.cartModel.create(createCartDto);
+    await this.calculateTotalPrice(createdCart)
+    return createdCart;
   }
 
   async findOne(id: string) {
@@ -77,49 +83,34 @@ export class CartService {
     return cart;
   }
 
-  async update(id: string, updateCartDto: any) {
-    const athleteCardInfo = await this.checkAvailableCards(id, updateCartDto);
-    const cart = await this.cartModel.findByIdAndUpdate(id, updateCartDto, {
-      new: true,
-    });
-    await this.calculateTotalPrice(cart, athleteCardInfo.priceUsd);
-    return cart;
-  }
 
   async clear(id: string) {
     return await this.cartModel.findByIdAndDelete(id);
   }
 
-  private async calculateTotalPrice(cart: Cart, cardPrice = null) {
-    let athleteCardInfo;
-    if (!cardPrice) {
-      athleteCardInfo = await this.athleteCardService.findByAthlete(
-        cart.athlete.toString(),
-      );
-    }
-    const totalPrice =
-      cart.cardsQuantity * (cardPrice ? cardPrice : athleteCardInfo.priceUsd);
-    cart.totalPrice = totalPrice;
-    await cart.save();
-  }
+  private async calculateTotalPrice(cart: Cart) {
+    let totalPrice = 0;
 
-  private async checkAvailableCards(cartId: string, cartDto: any) {
-    const cart = await this.cartModel.findById(cartId);
-    if (!cart) {
-      throw new NotFoundException('No cart exsit for this id');
-    }
-    const athleteCardInfo = await this.athleteCardService.findByAthlete(
-      cart.athlete.toString(),
+    // Process stocks with quantities
+    const stocks = await Promise.all(
+      cart.stocks.map(stock =>
+        this.stockService.findByAthlete(stock.athlete.toString())
+      )
     );
-    if (
-      cartDto.cardsQuantity &&
-      cartDto.cardsQuantity > athleteCardInfo.availableQuantity
-    ) {
-      throw new BadRequestException(
-        "This athelte doesn't have available cards...",
-      );
-    }
+    stocks.forEach((stock, index) => {
+      totalPrice += stock.priceUsd * cart.stocks[index].quantity;
+    });
 
-    return athleteCardInfo;
+    // Process signature items
+    const sigItems = await Promise.all(
+      cart.signatureItems.map(itemId =>
+        this.signatureItemService.findById(itemId.toString())
+      )
+    );
+    sigItems.forEach(item => {
+      totalPrice += item.price; // Assuming signature items have quantity=1
+    });
+    cart.totalPrice = totalPrice;
+    await cart.save()
   }
 }

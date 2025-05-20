@@ -5,29 +5,38 @@ import { Document, Schema as MongooseSchema } from 'mongoose';
 export class Cart extends Document {
   @Prop({
     type: MongooseSchema.Types.ObjectId,
-    ref: 'Athlete',
-    required: true,
-  })
-  athlete: MongooseSchema.Types.ObjectId;
-
-  @Prop({
-    type: MongooseSchema.Types.ObjectId,
     ref: 'Investor',
     required: true,
   })
   investor: MongooseSchema.Types.ObjectId;
 
-  @Prop()
-  cardsQuantity: number;
+  @Prop([{
+    athlete: {
+      type: MongooseSchema.Types.ObjectId,
+      ref: 'Athlete'
+    },
+    quantity: {
+      type: Number,
+    },
+    belongTo: {
+      type: String,
+      default: null
+    }
+  }])
+  stocks: [{
+    athlete: MongooseSchema.Types.ObjectId;
+    quantity: number;
+    belongTo: string; // originally should be null otherwise it will be belong to another investor
+  }]
 
-  @Prop({ default: 'active' })
-  status: string;
+  @Prop({
+    type: [MongooseSchema.Types.ObjectId],
+    ref: 'SignatureItem'
+  })
+  signatureItems: MongooseSchema.Types.ObjectId[];
 
   @Prop()
   totalPrice: number;
-
-  @Prop()
-  stockBelongTo: string;
 }
 
 export const CartSchema = SchemaFactory.createForClass(Cart);

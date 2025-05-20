@@ -25,18 +25,15 @@ export class CartController {
     return this.cartService.findOne(id);
   }
 
-  @Get('investor/:investorId')
-  findByinvestor(@Param('investorId') investorId: string) {
-    return this.cartService.findByInvestor(investorId);
-  }
-
-  @Put(':id')
-  updateOne(@Param('id') id: string, @Body() updateCartDto: UpdateCartDto) {
-    return this.cartService.update(id, updateCartDto);
-  }
+  // @Get('investor/:investorId')
+  // findByinvestor(@Param('investorId') investorId: string) {
+  //   return this.cartService.findByInvestor(investorId);
+  // }
 
   @Delete(':id')
   clear(@Param('id') id: string) {
     return this.cartService.clear(id);
   }
+  
+  
 }

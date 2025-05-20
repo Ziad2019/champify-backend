@@ -90,7 +90,7 @@ export class Athlete extends Document {
     video: string;
   };
 
-  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'AthleteCard' })
+  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'Stock' })
   stockInfo: MongooseSchema.Types.ObjectId;
 
   @Prop([

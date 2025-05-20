@@ -5,7 +5,7 @@ import { AthleteController } from './athlete.controller';
 import { Athlete, AthleteSchema } from './athlete.schema';
 import { SocialMediaModule } from '../social-media/social-media.module';
 import { ItemModule } from '../item/item.module';
-import { AthleteCardModule } from '../athlete-card/athlete-card.module';
+import { StockModule } from '../stock/stock.module';
 import { Sport, SportSchema } from '../sport/sport.schema';
 import { Rank, RankSchema } from '../rank/rank.schema';
 import { Country, CountrySchema } from '../country/country.schema';
@@ -20,7 +20,7 @@ import { Country, CountrySchema } from '../country/country.schema';
     ]),
     SocialMediaModule,
     ItemModule,
-    AthleteCardModule,
+    StockModule,
   ],
   controllers: [AthleteController],
   providers: [AthleteService],

@@ -11,7 +11,7 @@ import { InvestorStock } from './investor-stock.schema';
 import { Model } from 'mongoose';
 import { UpdateInvestorStocksDto } from './dto/update-investor-stock.dto';
 import { CartService } from '../cart/cart.service';
-import { AthleteCardService } from '../athlete-card/athlete-card.service';
+import { StockService } from '../stock/stock.service';
 import { AthleteService } from '../athlete/athlete.service';
 
 @Injectable()
@@ -21,71 +21,79 @@ export class InvestorStockService {
     private investorStockModel: Model<InvestorStock>,
     @Inject(forwardRef(() => CartService))
     private readonly cartService: CartService,
-    private readonly athleteCardService: AthleteCardService,
+    private readonly stockService: StockService,
     private readonly athleteService: AthleteService,
-  ) {}
+  ) { }
 
   async create(createInvestorStockDto: CreateInvestorStockDto) {
     const cart = await this.cartService.findOne(createInvestorStockDto.cart);
-
     // check if investor doesn't have an active cart
-    if (cart.status != 'active') {
+    if (!cart) {
       throw new NotFoundException('Invalid cart...');
     }
 
-    // check if investor did buy stocks for this athlete before
-    const athleteStocksExist = await this.investorStockModel.findOneAndUpdate(
-      { athlete: cart.athlete, investor: cart.investor },
-      { $inc: { cardsQuantity: cart.cardsQuantity } },
-      { new: true },
+    const investorStocks = await Promise.all(
+      cart.stocks.map(async (stock) => {
+        let oldStock = null;
+        // if investor buy stock from market place
+        if (stock.belongTo) {
+          // update number of owned stocks
+          const sellingStock = await this.investorStockModel.findByIdAndUpdate(stock.belongTo, {
+            $inc: { ownedQuantity: -stock.quantity },
+          }, { new: true });
+          const stockSource = await this.investorStockModel.findByIdAndUpdate(sellingStock.sellingSource, {
+            $inc: { ownedQuantity: stock.quantity }
+          })
+          // if person who buy stock from market place is same person who own that stock
+          if (stockSource.investor.toString() == cart.investor.toString()) oldStock = stockSource;
+          // if owned stocks reached to 0 delete them from markte place
+          if (sellingStock.ownedQuantity == 0) await this.investorStockModel.findByIdAndDelete(sellingStock._id);
+        }
+        else {
+          await this.stockService.updateOne(stock.athlete.toString(), {
+            $inc: {
+              availableQuantity: -stock.quantity,
+              soldQuantity: stock.quantity,
+            },
+          });
+        }
+
+        if (!oldStock)
+          return await this.investorStockModel.create({
+            investor: cart.investor,
+            athlete: stock.athlete,
+            ownedQuantity: stock.quantity,
+          });
+        else
+          return oldStock;
+      })
     );
 
-    let investorStocks = null;
-    if (!athleteStocksExist)
-      investorStocks = await this.investorStockModel.create({
-        investor: cart.investor,
-        athlete: cart.athlete,
-        cardsQuantity: cart.cardsQuantity,
-      });
-
-    // update athlete availabe cards
-    if (cart.stockBelongTo) {
-      await this.investorStockModel.findByIdAndUpdate(cart.stockBelongTo, {
-        $inc: { cardsQuantity: -cart.cardsQuantity },
-      });
-    } else {
-      await this.athleteCardService.updateOne(cart.athlete.toString(), {
-        $inc: {
-          availableQuantity: -cart.cardsQuantity,
-          soldQuantity: cart.cardsQuantity,
-        },
-      });
-    }
-
-    await this.cartService.update(createInvestorStockDto.cart, {
-      status: 'inactive',
-    });
-    return investorStocks ? investorStocks : athleteStocksExist;
+    await this.cartService.clear(cart._id.toString());
+    return investorStocks;
   }
-
   async findOne(investor: string, athlete: string) {
     return await this.investorStockModel.findOne({ investor, athlete });
   }
 
   async findById(id: string) {
-    return await this.investorStockModel
+    const investorStock = await this.investorStockModel
       .findById(id)
       .populate({
         path: 'athlete',
-        select: 'name cardInfo generalInfo.photo', // Select only needed fields
-        populate: [{ path: 'cardInfo', select: 'priceUsd' }],
+        select: 'name stockInfo generalInfo.photo', // Select only needed fields
+        populate: [{ path: 'stockInfo', select: 'priceUsd' }],
       })
       .lean();
+      if(!investorStock){
+        throw new NotFoundException('There is no stock exist for this id...')
+      }
+      return investorStock
   }
 
   async findAll(filterObj, sportId: string = null) {
     const finalFilter = { ...filterObj };
-
+   // finalFilter.ownedQuantity = { $gte: 0 }
     if (sportId) {
       // First get athlete IDs with the matching sport
       const athletesWithMatchingSport = await this.athleteService.findAll({
@@ -102,12 +110,12 @@ export class InvestorStockService {
       .populate({
         path: 'athlete',
         select:
-          'name sport country rank category cardInfo generalInfo.photo sportAndAchievements.atpItfRanking', // Select only needed fields
+          'name sport country rank category stockInfo generalInfo.photo sportAndAchievements.atpItfRanking', // Select only needed fields
         populate: [
           { path: 'sport', select: 'name logo' },
           { path: 'rank', select: 'name logo color' },
           { path: 'category', select: 'name' },
-          { path: 'cardInfo', select: 'priceUsd' },
+          { path: 'stockInfo', select: 'priceUsd' },
         ],
       })
       .lean();
@@ -126,21 +134,23 @@ export class InvestorStockService {
       throw new NotFoundException('No investor stock exist for this id...');
     }
 
-    // check if investor sell cards more than what he has
-    if (investorStocks.cardsQuantity < updateInvestorStocksDto.cardsQuantity) {
-      throw new BadRequestException('Invalid cards number...');
+    // check if investor sell stocks more than what he has
+    if (investorStocks.ownedQuantity < updateInvestorStocksDto.stocksQuantity) {
+      throw new BadRequestException('Invalid stocks number...');
     } else {
       await this.investorStockModel.findByIdAndUpdate(id, {
-        $inc: { cardsQuantity: -updateInvestorStocksDto.cardsQuantity },
+        $inc: { ownedQuantity: -updateInvestorStocksDto.stocksQuantity },
       });
     }
 
+    
     // create new stock for investor from type 'selling' to put it in the market place
     return await this.investorStockModel.create({
       investor: investorStocks.investor,
       athlete: investorStocks.athlete,
-      cardsQuantity: updateInvestorStocksDto.cardsQuantity,
+      ownedQuantity: updateInvestorStocksDto.stocksQuantity,
       stockType: 'selling',
+      sellingSource: investorStocks._id
     });
   }
 
@@ -149,10 +159,10 @@ export class InvestorStockService {
     if (!investorStock) {
       throw new NotFoundException('There is no investor stock for this id...');
     }
-    await this.investorStockModel.findOneAndUpdate(
-      { investor: investorStock.investor, stockType: 'buying' },
+    await this.investorStockModel.findByIdAndUpdate(
+      investorStock.sellingSource,
       {
-        $inc: { cardsQuantity: investorStock.cardsQuantity },
+        $inc: { ownedQuantity: investorStock.ownedQuantity },
       },
     );
   }
