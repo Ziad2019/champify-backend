@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { CreateInvestorStockDto } from './dto/create-investor-stock.dto';
-import { InjectModel } from '@nestjs/mongoose';
+import { InjectModel, Virtual } from '@nestjs/mongoose';
 import { InvestorStock } from './investor-stock.schema';
 import { Model } from 'mongoose';
 import { UpdateInvestorStocksDto } from './dto/update-investor-stock.dto';
@@ -85,15 +85,15 @@ export class InvestorStockService {
         populate: [{ path: 'stockInfo', select: 'priceUsd' }],
       })
       .lean();
-      if(!investorStock){
-        throw new NotFoundException('There is no stock exist for this id...')
-      }
-      return investorStock
+    if (!investorStock) {
+      throw new NotFoundException('There is no stock exist for this id...')
+    }
+    return investorStock
   }
 
   async findAll(filterObj, sportId: string = null) {
     const finalFilter = { ...filterObj };
-   // finalFilter.ownedQuantity = { $gte: 0 }
+    // finalFilter.ownedQuantity = { $gte: 0 }
     if (sportId) {
       // First get athlete IDs with the matching sport
       const athletesWithMatchingSport = await this.athleteService.findAll({
@@ -110,7 +110,7 @@ export class InvestorStockService {
       .populate({
         path: 'athlete',
         select:
-          'name sport country rank category stockInfo generalInfo.photo sportAndAchievements.atpItfRanking', // Select only needed fields
+          'name sport country rank category stockInfo dateOfBirth generalInfo.photo sportAndAchievements.atpItfRanking', // Select only needed fields
         populate: [
           { path: 'sport', select: 'name logo' },
           { path: 'rank', select: 'name logo color' },
@@ -142,7 +142,7 @@ export class InvestorStockService {
       });
     }
 
-    
+
     // create new stock for investor from type 'selling' to put it in the market place
     return await this.investorStockModel.create({
       investor: investorStocks.investor,
