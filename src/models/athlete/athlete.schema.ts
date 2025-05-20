@@ -47,6 +47,7 @@ export class Athlete extends Document {
       experience: Number,
       photo: String,
     },
+    _id: false,
   })
   generalInfo: {
     height: number;
@@ -66,6 +67,7 @@ export class Athlete extends Document {
       losses: Number,
       club: String,
     },
+    _id: false,
   })
   sportAndAchievements: {
     atpItfRanking: number;
@@ -84,6 +86,7 @@ export class Athlete extends Document {
       photo: String,
       video: String,
     },
+    _id: false,
   })
   campaign: {
     fund: number;
@@ -93,7 +96,10 @@ export class Athlete extends Document {
     video: string;
   };
 
-  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'Stock' })
+  @Prop({
+    type: MongooseSchema.Types.ObjectId,
+    ref: 'Stock',
+  })
   stockInfo: MongooseSchema.Types.ObjectId;
 
   @Prop([
@@ -125,6 +131,7 @@ export class Athlete extends Document {
     {
       media: { type: MongooseSchema.Types.ObjectId, ref: 'SocialMedia' },
       followers: Number,
+      _id: false,
     },
   ])
   socialMedia: {
@@ -136,6 +143,7 @@ export class Athlete extends Document {
     {
       count: String,
       logo: String,
+      _id: false,
     },
   ])
   titlesHistory: {
