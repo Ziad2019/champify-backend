@@ -12,8 +12,7 @@ import { Model, Types } from 'mongoose';
 import { StockService } from '../stock/stock.service';
 import { InvestorStockService } from 'src/models/investor-stock/investor-stock.service';
 import { ItemService } from '../item/item.service';
-import { availableMemory } from 'process';
-import { UpdateCartDto } from './dto/update-cart.dto';
+
 
 @Injectable()
 export class CartService {
