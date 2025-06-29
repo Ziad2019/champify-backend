@@ -41,17 +41,11 @@ export class AuthService {
     const userData = await this.userService.findOne(user.email);
     const payload = { email: user.email, sub: user._id };
 
-    // const hashedPassword = await bcrypt.hash(user.password, 10);
-
-    // if (userData.password == hashedPassword) {
     return {
       user_id: userData._id,
       token: this.jwtService.sign(payload),
       email: user.email,
     };
-    // } else {
-    //   throw new BadRequestException('Invalid username or password');
-    // }
   }
 
   // Signup method that registers a new user
