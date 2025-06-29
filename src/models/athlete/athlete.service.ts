@@ -62,7 +62,7 @@ export class AthleteService {
     return athlete;
   }
 
-  async findAll(query: any): Promise<Athlete[]> {
+  async findAll(query: any) {
     await this.checkRefrenceValues(query);
     const countDocuments = await this.athleteModel.countDocuments();
     const preparedQuery = TimeUtils.prepareAgeFilters(query);
@@ -95,8 +95,8 @@ export class AthleteService {
         stockInfo: 1,
       })
       .populate({
-        path: 'sport rank category',
-        select: 'name logo',
+        path: 'sport rank category country',
+        select: 'name logo flag',
       })
       .populate({
         path: 'stockInfo',
@@ -112,10 +112,15 @@ export class AthleteService {
 
     // Execute query
     const athletes = await features.mongooseQuery;
-    return this.athleteModel.schema.methods.toObjectLocalizedOnly(
+    const paginationResults = features.paginationResults;
+    const data = this.athleteModel.schema.methods.toObjectLocalizedOnly(
       athletes,
       I18nContext.current().lang,
-    );
+    )
+    return {
+      paginationResults,
+      data
+    }
   }
 
   async getCategoryCounts() {
@@ -331,16 +336,14 @@ export class AthleteService {
       .populate('country')
       .populate('stockInfo')
       .populate('socialMedia.media')
-      .populate({
-        path: 'signatureItems',
-        model: 'Item'
-      });
+      .populate('signatureItems');
 
     if (!athlete) {
       throw new NotFoundException(`Athlete with ID ${id} not found`);
     }
 
-    // Use aggregate to get investor stocks without importing the model
+
+    // Calculate investors count
     const investorStocksCount = await this.athleteModel.db
       .collection('investorstocks')
       .countDocuments({
@@ -353,11 +356,10 @@ export class AthleteService {
       I18nContext.current().lang,
     );
 
+    athleteData.campaign.investorsCount = investorStocksCount;
+
     // Add the investor stocks to the athlete object
-    return {
-      athleteData,
-      investorStocksCount,
-    };
+    return athleteData;
   }
 
   async update(id: string, dto: UpdateAthleteDto): Promise<Athlete> {
