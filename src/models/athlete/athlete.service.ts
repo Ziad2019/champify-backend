@@ -62,7 +62,7 @@ export class AthleteService {
     return athlete;
   }
 
-  async findAll(query: any): Promise<Athlete[]> {
+  async findAll(query: any) {
     await this.checkRefrenceValues(query);
     const countDocuments = await this.athleteModel.countDocuments();
     const preparedQuery = TimeUtils.prepareAgeFilters(query);
@@ -112,11 +112,15 @@ export class AthleteService {
 
     // Execute query
     const athletes = await features.mongooseQuery;
-
-    return this.athleteModel.schema.methods.toObjectLocalizedOnly(
+    const paginationResults = features.paginationResults;
+    const data = this.athleteModel.schema.methods.toObjectLocalizedOnly(
       athletes,
       I18nContext.current().lang,
     )
+    return {
+      paginationResults,
+      data
+    }
   }
 
   async getCategoryCounts() {
