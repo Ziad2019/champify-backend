@@ -43,22 +43,56 @@ export class AthleteController {
 
   @Get()
   async findAll(@Query() query: any) {
-    // Simple query with all fields populated
-    const baseQuery = this.athleteService.model
-      .find()
-      .populate('sport rank category country stockInfo signatureItems')
-      .populate({
-        path: 'socialMedia.media',
-        model: 'SocialMedia',
-      });
+    const {
+      sport,
+      rank,
+      country,
+      age,
+      gender,
+      search,
+      page = 1,
+      limit = 10,
+      sort = '-createdAt',
+      ...otherFilters
+    } = query;
 
-    // Use nestjs-paginate-mongo for pagination
-    return await paginate(baseQuery, {
-      page: query.page || 1,
-      limit: query.limit || 10,
-      sort: query.sort || '-createdAt',
-      ...query,
-    });
+    // Build filters object
+    const filters: any = {
+      ...(sport && { sport }),
+      ...(rank && { rank }),
+      ...(country && { country }),
+      ...(gender && { gender }),
+      ...otherFilters,
+    };
+
+    // Handle age range filter
+    if (age && age.includes('-')) {
+      const [minAge, maxAge] = age.split('-').map(Number);
+      const currentDate = new Date();
+      filters.dateOfBirth = {
+        $gte: new Date(currentDate.getFullYear() - maxAge - 1, 0, 1),
+        $lte: new Date(currentDate.getFullYear() - minAge, 11, 31),
+      };
+    }
+
+    // Handle search filter
+    if (search) {
+      filters.$or = [
+        { 'name_en.en': { $regex: search, $options: 'i' } },
+        { name_en: { $regex: search, $options: 'i' } },
+        { 'name_ar.ar': { $regex: search, $options: 'i' } },
+        { name_ar: { $regex: search, $options: 'i' } },
+      ];
+    }
+
+    // Build and execute query
+    const baseQuery = this.athleteService.model
+      .find(filters)
+      .populate('sport rank category country stockInfo signatureItems')
+      .populate({ path: 'socialMedia.media', model: 'SocialMedia' })
+      .sort(sort);
+
+    return await paginate(baseQuery, { page, perPage: limit });
   }
 
   @Get('categories-count')
