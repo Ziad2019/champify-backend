@@ -30,7 +30,7 @@ export class AuthService {
     if (user && user.isActive) {
       const isPasswordMatching = await bcrypt.compare(password, user.password);
       if (isPasswordMatching) {
-        const { password, ...result } = (user as any).toObject();
+        const { ...result } = (user as any).toObject();
         return result;
       }
     }
@@ -38,11 +38,20 @@ export class AuthService {
   }
 
   async login(user: IUser) {
+    const userData = await this.userService.findOne(user.email);
     const payload = { email: user.email, sub: user._id };
 
+    // const hashedPassword = await bcrypt.hash(user.password, 10);
+
+    // if (userData.password == hashedPassword) {
     return {
+      user_id: userData._id,
       token: this.jwtService.sign(payload),
+      email: user.email,
     };
+    // } else {
+    //   throw new BadRequestException('Invalid username or password');
+    // }
   }
 
   // Signup method that registers a new user
@@ -86,25 +95,28 @@ export class AuthService {
       // Update existing user's OTP using findOneAndUpdate
       const updateData: any = {
         otp,
-        otpExpiresAt
+        otpExpiresAt,
       };
-      
+
       // If user never completed verification, we can update their name and type too
       if (!existingUser.otpVerified) {
         updateData.name = name;
         updateData.type = type;
       }
-      
+
       // Use updateOneByEmail to update the existing user
-      const updatedUser = await this.userService.updateOneByEmail(email, updateData);
-      
+      const updatedUser = await this.userService.updateOneByEmail(
+        email,
+        updateData,
+      );
+
       // Send OTP via email
       await this.emailService.sendVerificationCode(email, otp);
       console.log(updatedUser);
-      
+
       return updatedUser;
     }
-    
+
     // Create new user if email doesn't exist
     const createdUser = await this.userService.create({
       email,
@@ -113,7 +125,7 @@ export class AuthService {
       type,
       otpExpiresAt,
     });
-    
+
     // Send OTP via email
     await this.emailService.sendVerificationCode(email, otp);
 
