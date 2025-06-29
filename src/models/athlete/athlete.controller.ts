@@ -46,8 +46,8 @@ export class AthleteController {
     const athletes = await this.athleteService.findAll(qs.parse(query));
     return {
       length: athletes.length,
-      data: athletes,
-    };
+      data: athletes
+    }
   }
 
   @Get('categories-count')

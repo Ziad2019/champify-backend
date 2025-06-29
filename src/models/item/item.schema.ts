@@ -20,6 +20,9 @@ export class Item extends Document {
   photo: string;
 
   @Prop()
+  count: number;
+
+  @Prop()
   bio: string;
 }
 

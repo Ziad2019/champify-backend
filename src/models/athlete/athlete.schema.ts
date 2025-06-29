@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document, Schema as MongooseSchema } from 'mongoose';
+import mongoose, { Document, Schema as MongooseSchema } from 'mongoose';
 import { TimeUtils } from 'src/shared/utils/time.utils';
 import * as mongooseI18n from 'mongoose-i18n-localize';
 
@@ -85,6 +85,10 @@ export class Athlete extends Document {
       brief: String,
       photo: String,
       video: String,
+      startDate: {
+        type: String,
+        default: () => TimeUtils.formatForDisplay(new Date())
+      }
     },
     _id: false,
   })
@@ -94,6 +98,7 @@ export class Athlete extends Document {
     brief: string;
     photo: string;
     video: string;
+    startDate: string;
   };
 
   @Prop({
