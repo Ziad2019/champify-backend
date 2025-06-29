@@ -9,12 +9,12 @@ import {
   Query,
   Post,
 } from '@nestjs/common';
-import * as qs from 'qs';
 import { AthleteService } from './athlete.service';
 import { createGenericFilesInterceptor } from '../../shared/interceptors/file.interceptor';
 import { processUploadedFiles } from 'src/shared/utils/process-files';
 import { UpdateAthleteDto } from './dtos/update-athlete.dto';
 import { CreateAthleteDto } from './dtos/create-athlete.dto';
+import { paginate } from 'nestjs-paginate-mongo';
 
 @Controller('athletes')
 export class AthleteController {
@@ -43,11 +43,22 @@ export class AthleteController {
 
   @Get()
   async findAll(@Query() query: any) {
-    const athletes = await this.athleteService.findAll(qs.parse(query));
-    return {
-      length: athletes.length,
-      data: athletes,
-    };
+    // Simple query with all fields populated
+    const baseQuery = this.athleteService.model
+      .find()
+      .populate('sport rank category country stockInfo signatureItems')
+      .populate({
+        path: 'socialMedia.media',
+        model: 'SocialMedia',
+      });
+
+    // Use nestjs-paginate-mongo for pagination
+    return await paginate(baseQuery, {
+      page: query.page || 1,
+      limit: query.limit || 10,
+      sort: query.sort || '-createdAt',
+      ...query,
+    });
   }
 
   @Get('categories-count')
