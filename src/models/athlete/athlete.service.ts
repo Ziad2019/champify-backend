@@ -29,6 +29,11 @@ export class AthleteService {
     private readonly stockService: StockService,
   ) { }
 
+  // Getter to expose the model for pagination
+  get model(): Model<Athlete> {
+    return this.athleteModel;
+  }
+
   async create(dto: CreateAthleteDto): Promise<Athlete> {
     const { signatureItems, stockInfo, ...data } = dto;
     let promisedSocialMedia, promisedSignatureItems, promisedStockInfo;
