@@ -99,7 +99,7 @@ export class InvestorStockService {
       const athletesWithMatchingSport = await this.athleteService.findAll({
         sport: sportId,
       });
-      const athleteIds = athletesWithMatchingSport.data.map(
+      const athleteIds = athletesWithMatchingSport.data.data.map(
         (athlete) => athlete._id,
       );
       finalFilter.athlete = { $in: athleteIds };
