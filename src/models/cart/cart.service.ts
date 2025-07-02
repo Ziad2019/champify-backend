@@ -12,8 +12,7 @@ import { Model, Types } from 'mongoose';
 import { StockService } from '../stock/stock.service';
 import { InvestorStockService } from 'src/models/investor-stock/investor-stock.service';
 import { ItemService } from '../item/item.service';
-import { availableMemory } from 'process';
-import { UpdateCartDto } from './dto/update-cart.dto';
+
 
 @Injectable()
 export class CartService {
@@ -28,8 +27,7 @@ export class CartService {
   async create(createCartDto: CreateCartDto) {
     // Check for existing active cart
     const cart = await this.cartModel.findOne({
-      investor: createCartDto.investor,
-      status: 'active'
+      investor: createCartDto.investor
     });
 
     if (cart) {
@@ -45,19 +43,27 @@ export class CartService {
           throw new BadRequestException('There is no available stocks...');
         }
       } else {
-        // Validate stock from athlete it self
+        // Validate stocks from athlete him self 
         const stockInfo = await this.stockService.findByAthlete(stock.athlete);
-        if (stockInfo.availableQuantity < stock.quantity) {
+        if (!stockInfo) {
+          throw new NotFoundException("No stocks exist for this athlete...");
+        }
+        if (stockInfo && stockInfo.availableQuantity < stock.quantity) {
           throw new BadRequestException("This athlete doesn't have available stocks...");
         }
       }
     }));
 
     // // Validate all signature items
-    // await Promise.all(createCartDto.signatureItems.map(async (itemId) => {
-    //   const sigItem = await this.signatureItemService.findById(itemId);
-
-    // }))
+    await Promise.all(createCartDto.signatureItems.map(async (sigItem) => {
+      const signatureItem = await this.signatureItemService.findById(sigItem.item);
+      if (!signatureItem) {
+        throw new NotFoundException("No item exist for this id...");
+      }
+      if (signatureItem.availableQuantity < sigItem.quantity) {
+        throw new BadRequestException("This item doesn't have available quantity...");
+      }
+    }))
 
     // Create the cart after all validations pass
     const createdCart = await this.cartModel.create(createCartDto);
@@ -101,14 +107,14 @@ export class CartService {
       totalPrice += stock.priceUsd * cart.stocks[index].quantity;
     });
 
-    // Process signature items
+    // Process signature items with quantities
     const sigItems = await Promise.all(
-      cart.signatureItems.map(itemId =>
-        this.signatureItemService.findById(itemId.toString())
+      cart.signatureItems.map((sigItem) =>
+        this.signatureItemService.findById(sigItem.item.toString())
       )
     );
-    sigItems.forEach(item => {
-      totalPrice += item.price; // Assuming signature items have quantity=1
+    sigItems.forEach((item, index) => {
+      totalPrice += item.price * cart.signatureItems[index].quantity;
     });
     cart.totalPrice = totalPrice;
     await cart.save()

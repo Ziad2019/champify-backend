@@ -29,7 +29,7 @@ export class APIFeatures {
 
   paginate(countDocuments: number) {
     const page = Number(this.query.page) || 1;
-    const limit = Number(this.query.limit) || 100;
+    const limit = Number(this.query.limit) || 10;
     const skip = (page - 1) * limit;
 
     this.mongooseQuery = this.mongooseQuery.skip(skip).limit(limit);
