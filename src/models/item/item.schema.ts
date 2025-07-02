@@ -20,7 +20,7 @@ export class Item extends Document {
   photo: string;
 
   @Prop()
-  count: number;
+  availableQuantity: number;
 
   @Prop()
   bio: string;

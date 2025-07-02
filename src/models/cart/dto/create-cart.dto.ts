@@ -13,6 +13,14 @@ export class StockItemDto {
   belongTo?: string;
 }
 
+class SignatureItemDto {
+  @IsMongoId()
+  item: string;
+
+  @IsNumber()
+  quantity: number;
+}
+
 export class CreateCartDto {
   @IsMongoId()
   investor: string;
@@ -24,10 +32,11 @@ export class CreateCartDto {
   stocks?: StockItemDto[];
 
   @IsArray()
-  @IsMongoId({ each: true })
+  @ValidateNested({ each: true })
+  @Type(() => SignatureItemDto)
   @IsOptional()
-  signatureItems?: string[];
-  
+  signatureItems?: SignatureItemDto[];
+
   @IsNumber()
   @IsOptional()
   totalPrice?: number;

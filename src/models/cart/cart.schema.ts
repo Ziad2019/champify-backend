@@ -29,11 +29,17 @@ export class Cart extends Document {
     belongTo: string; // originally should be null otherwise it will be belong to another investor
   }]
 
-  @Prop({
-    type: [MongooseSchema.Types.ObjectId],
-    ref: 'SignatureItem'
-  })
-  signatureItems: MongooseSchema.Types.ObjectId[];
+  @Prop([{
+    item: {
+      type: MongooseSchema.Types.ObjectId,
+      ref: 'SignatureItem'
+    },
+    quantity: Number
+  }])
+  signatureItems: [{
+    item: MongooseSchema.Types.ObjectId;
+    quantity: number;
+  }];
 
   @Prop()
   totalPrice: number;

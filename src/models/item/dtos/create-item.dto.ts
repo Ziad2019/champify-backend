@@ -10,7 +10,7 @@ export class CreateItemDto {
 
   @IsNumber()
   @IsOptional()
-  count: number;
+  availableQuantity: number;
   
   @IsNotEmpty()
   @IsNumber()
