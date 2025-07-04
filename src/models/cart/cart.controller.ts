@@ -29,6 +29,11 @@ export class CartController {
   // findByinvestor(@Param('investorId') investorId: string) {
   //   return this.cartService.findByInvestor(investorId);
   // }
+  
+  @Put(':id')
+  update(@Param('id') id: string, @Body() updateCartDto: UpdateCartDto) {
+    return this.cartService.update(id, updateCartDto);
+  }
 
   @Delete(':id')
   clear(@Param('id') id: string) {

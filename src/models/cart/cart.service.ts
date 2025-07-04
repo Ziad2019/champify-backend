@@ -12,6 +12,7 @@ import { Model, Types } from 'mongoose';
 import { StockService } from '../stock/stock.service';
 import { InvestorStockService } from 'src/models/investor-stock/investor-stock.service';
 import { ItemService } from '../item/item.service';
+import { UpdateCartDto } from './dto/update-cart.dto';
 
 
 @Injectable()
@@ -119,4 +120,59 @@ export class CartService {
     cart.totalPrice = totalPrice;
     await cart.save()
   }
+
+
+  async update(id: string, updateCartDto: UpdateCartDto) {
+  const cart = await this.cartModel.findById(id);
+  if (!cart) {
+    throw new NotFoundException(`No cart exists for this id: ${id}`);
+  }
+
+  if (updateCartDto.stocks && updateCartDto.stocks.length > 0) {
+    await Promise.all(updateCartDto.stocks.map(async (stock) => {
+      if (stock.belongTo) {
+        const stockOwner = await this.investorStockService.findById(stock.belongTo);
+        if (stockOwner.ownedQuantity < stock.quantity) {
+          throw new BadRequestException('There is no available stocks!');
+        }
+      } else {
+        const stockInfo = await this.stockService.findByAthlete(stock.athlete);
+        if (!stockInfo) {
+          throw new NotFoundException(`No stocks exist for this athlete: ${stock.athlete}`);
+        }
+        if (stockInfo.availableQuantity < stock.quantity) {
+          throw new BadRequestException(`This athlete doesn't have available stocks: ${stock.athlete}`);
+        }
+      }
+    }));
+
+    cart.stocks = updateCartDto.stocks.map(stock => ({
+      athlete: new Types.ObjectId(stock.athlete),
+      quantity: stock.quantity,
+      belongTo: stock.belongTo ? new Types.ObjectId(stock.belongTo) : null,
+    }));
+  }
+
+  if (updateCartDto.signatureItems && updateCartDto.signatureItems.length > 0) {
+    await Promise.all(updateCartDto.signatureItems.map(async (sigItem) => {
+      const item = await this.signatureItemService.findById(sigItem.item);
+      if (!item) {
+        throw new NotFoundException(`No item exists for this id: ${sigItem.item}`);
+      }
+      if (item.availableQuantity < sigItem.quantity) {
+        throw new BadRequestException(`This item doesn't have available quantity: ${sigItem.item}`);
+      }
+    }));
+
+    cart.signatureItems = updateCartDto.signatureItems.map(sigItem => ({
+      item: new Types.ObjectId(sigItem.item),
+      quantity: sigItem.quantity,
+    }));
+  }
+
+  await this.calculateTotalPrice(cart);
+
+  return cart;
+}
+  
 }
