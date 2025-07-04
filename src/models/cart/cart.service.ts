@@ -36,35 +36,37 @@ export class CartService {
     }
 
     // Validate all stocks
-    await Promise.all(createCartDto.stocks.map(async (stock) => {
-      if (stock.belongTo) {
-        // Validate stock from market place
-        const stockOwner = await this.investorStockService.findById(stock.belongTo);
-        if (stockOwner.ownedQuantity < stock.quantity) {
-          throw new BadRequestException('There is no available stocks...');
+    if (createCartDto.stocks)
+      await Promise.all(createCartDto.stocks.map(async (stock) => {
+        if (stock.belongTo) {
+          // Validate stock from market place
+          const stockOwner = await this.investorStockService.findById(stock.belongTo);
+          if (stockOwner.ownedQuantity < stock.quantity) {
+            throw new BadRequestException('There is no available stocks...');
+          }
+        } else {
+          // Validate stocks from athlete him self 
+          const stockInfo = await this.stockService.findByAthlete(stock.athlete);
+          if (!stockInfo) {
+            throw new NotFoundException("No stocks exist for this athlete...");
+          }
+          if (stockInfo && stockInfo.availableQuantity < stock.quantity) {
+            throw new BadRequestException("This athlete doesn't have available stocks...");
+          }
         }
-      } else {
-        // Validate stocks from athlete him self 
-        const stockInfo = await this.stockService.findByAthlete(stock.athlete);
-        if (!stockInfo) {
-          throw new NotFoundException("No stocks exist for this athlete...");
-        }
-        if (stockInfo && stockInfo.availableQuantity < stock.quantity) {
-          throw new BadRequestException("This athlete doesn't have available stocks...");
-        }
-      }
-    }));
+      }));
 
-    // // Validate all signature items
-    await Promise.all(createCartDto.signatureItems.map(async (sigItem) => {
-      const signatureItem = await this.signatureItemService.findById(sigItem.item);
-      if (!signatureItem) {
-        throw new NotFoundException("No item exist for this id...");
-      }
-      if (signatureItem.availableQuantity < sigItem.quantity) {
-        throw new BadRequestException("This item doesn't have available quantity...");
-      }
-    }))
+    // Validate all signature items
+    if (createCartDto.signatureItems)
+      await Promise.all(createCartDto.signatureItems.map(async (sigItem) => {
+        const signatureItem = await this.signatureItemService.findById(sigItem.item);
+        if (!signatureItem) {
+          throw new NotFoundException("No item exist for this id...");
+        }
+        if (signatureItem.availableQuantity < sigItem.quantity) {
+          throw new BadRequestException("This item doesn't have available quantity...");
+        }
+      }))
 
     // Create the cart after all validations pass
     const createdCart = await this.cartModel.create(createCartDto);
@@ -72,12 +74,12 @@ export class CartService {
     return createdCart;
   }
 
-  async findOne(id: string) {
+  async findOne(id: string): Promise<Cart> {
     const cart = await this.cartModel.findById(id);
     if (!cart) {
       throw new NotFoundException('No cart exsist for this id...');
     }
-    await this.calculateTotalPrice(cart);
+    //await this.calculateTotalPrice(cart);
     return cart;
   }
 
