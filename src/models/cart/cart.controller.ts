@@ -10,6 +10,7 @@ import {
 import { CartService } from './cart.service';
 import { CreateCartDto } from './dto/create-cart.dto';
 import { UpdateCartDto } from './dto/update-cart.dto';
+import { Cart } from './cart.schema';
 
 @Controller('carts')
 export class CartController {
@@ -21,14 +22,9 @@ export class CartController {
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
+  findOne(@Param('id') id: string): Promise<Cart> {
     return this.cartService.findOne(id);
   }
-
-  // @Get('investor/:investorId')
-  // findByinvestor(@Param('investorId') investorId: string) {
-  //   return this.cartService.findByInvestor(investorId);
-  // }
 
   @Delete(':id')
   clear(@Param('id') id: string) {
