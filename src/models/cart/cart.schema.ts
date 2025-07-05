@@ -1,60 +1,46 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document, Schema as MongooseSchema, Types } from 'mongoose';
+import { Document, Schema as MongooseSchema } from 'mongoose';
 
-@Schema({ timestamps: true })
+@Schema()
 export class Cart extends Document {
   @Prop({
     type: MongooseSchema.Types.ObjectId,
     ref: 'Investor',
     required: true,
   })
-  investor: Types.ObjectId;
+  investor: MongooseSchema.Types.ObjectId;
 
   @Prop([
     {
       athlete: {
         type: MongooseSchema.Types.ObjectId,
         ref: 'Athlete',
-        required: true,
       },
       quantity: {
         type: Number,
-        required: true,
-        min: 1,
       },
       belongTo: {
-        type: MongooseSchema.Types.ObjectId,
-        ref: 'Investor',
+        type: String,
         default: null,
       },
+      _id: false,
     },
   ])
-  stocks: {
-    athlete: Types.ObjectId;
-    quantity: number;
-    belongTo: Types.ObjectId | null;
-  }[];
-
-  @Prop([
+  stocks: [
     {
-      item: {
-        type: MongooseSchema.Types.ObjectId,
-        ref: 'SignatureItem',
-        required: true,
-      },
-      quantity: {
-        type: Number,
-        required: true,
-        min: 1,
-      },
+      athlete: MongooseSchema.Types.ObjectId;
+      quantity: number;
+      belongTo: string; // originally should be null otherwise it will be belong to another investor
     },
-  ])
-  signatureItems: {
-    item: Types.ObjectId;
-    quantity: number;
-  }[];
+  ];
 
-  @Prop({ default: 0 })
+  @Prop({
+    type: [MongooseSchema.Types.ObjectId],
+    ref: 'Item',
+  })
+  signatureItems: MongooseSchema.Types.ObjectId[];
+
+  @Prop()
   totalPrice: number;
 }
 
