@@ -9,12 +9,12 @@ import {
   Query,
   Post,
 } from '@nestjs/common';
+import * as qs from 'qs';
 import { AthleteService } from './athlete.service';
 import { createGenericFilesInterceptor } from '../../shared/interceptors/file.interceptor';
 import { processUploadedFiles } from 'src/shared/utils/process-files';
 import { UpdateAthleteDto } from './dtos/update-athlete.dto';
 import { CreateAthleteDto } from './dtos/create-athlete.dto';
-import { paginate } from 'nestjs-paginate-mongo';
 
 @Controller('athletes')
 export class AthleteController {
@@ -43,56 +43,7 @@ export class AthleteController {
 
   @Get()
   async findAll(@Query() query: any) {
-    const {
-      sport,
-      rank,
-      country,
-      age,
-      gender,
-      search,
-      page = 1,
-      limit = 10,
-      sort = '-createdAt',
-      ...otherFilters
-    } = query;
-
-    // Build filters object
-    const filters: any = {
-      ...(sport && { sport }),
-      ...(rank && { rank }),
-      ...(country && { country }),
-      ...(gender && { gender }),
-      ...otherFilters,
-    };
-
-    // Handle age range filter
-    if (age && age.includes('-')) {
-      const [minAge, maxAge] = age.split('-').map(Number);
-      const currentDate = new Date();
-      filters.dateOfBirth = {
-        $gte: new Date(currentDate.getFullYear() - maxAge - 1, 0, 1),
-        $lte: new Date(currentDate.getFullYear() - minAge, 11, 31),
-      };
-    }
-
-    // Handle search filter
-    if (search) {
-      filters.$or = [
-        { 'name_en.en': { $regex: search, $options: 'i' } },
-        { name_en: { $regex: search, $options: 'i' } },
-        { 'name_ar.ar': { $regex: search, $options: 'i' } },
-        { name_ar: { $regex: search, $options: 'i' } },
-      ];
-    }
-
-    // Build and execute query
-    const baseQuery = this.athleteService.model
-      .find(filters)
-      .populate('sport rank category country stockInfo signatureItems')
-      .populate({ path: 'socialMedia.media', model: 'SocialMedia' })
-      .sort(sort);
-
-    return await paginate(baseQuery, { page, perPage: limit });
+    return await this.athleteService.findAll(qs.parse(query));
   }
 
   @Get('categories-count')

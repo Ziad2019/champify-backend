@@ -1,11 +1,4 @@
-import {
-  Controller,
-  Get,
-  Post,
-  Body,
-  Param,
-  Delete,
-} from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Delete } from '@nestjs/common';
 import { CartService } from './cart.service';
 import { CreateCartDto } from './dto/create-cart.dto';
 
@@ -21,13 +14,15 @@ export class CartController {
   @Get(':id/debug')
   async debugCart(@Param('id') id: string) {
     const cartModel = this.cartService['cartModel'];
-    
+
     // Raw data
     const rawCart = await cartModel.findById(id);
-    
+
     // Try populate
-    const populatedCart = await cartModel.findById(id).populate('stocks.athlete');
-    
+    const populatedCart = await cartModel
+      .findById(id)
+      .populate('stocks.athlete');
+
     return {
       raw: rawCart,
       populated: populatedCart,
@@ -37,14 +32,14 @@ export class CartController {
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
+  findOne(@Param('id') id: string): Promise<Cart> {
     return this.cartService.findOne(id);
   }
 
-  // @Get('investor/:investorId')
-  // findByinvestor(@Param('investorId') investorId: string) {
-  //   return this.cartService.findByInvestor(investorId);
-  // }
+  @Put(':id')
+  update(@Param('id') id: string, @Body() updateCartDto: UpdateCartDto) {
+    return this.cartService.update(id, updateCartDto);
+  }
 
   @Delete(':id')
   clear(@Param('id') id: string) {

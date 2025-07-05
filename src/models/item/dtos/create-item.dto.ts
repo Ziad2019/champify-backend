@@ -8,6 +8,10 @@ export class CreateItemDto {
   @IsString()
   name: string;
 
+  @IsNumber()
+  @IsOptional()
+  availableQuantity: number;
+  
   @IsNotEmpty()
   @IsNumber()
   price: number;
