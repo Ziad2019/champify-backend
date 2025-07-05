@@ -10,28 +10,33 @@ export class Cart extends Document {
   })
   investor: MongooseSchema.Types.ObjectId;
 
-  @Prop([{
-    athlete: {
-      type: MongooseSchema.Types.ObjectId,
-      ref: 'Athlete'
+  @Prop([
+    {
+      athlete: {
+        type: MongooseSchema.Types.ObjectId,
+        ref: 'Athlete',
+      },
+      quantity: {
+        type: Number,
+      },
+      belongTo: {
+        type: String,
+        default: null,
+      },
+      _id: false,
     },
-    quantity: {
-      type: Number,
+  ])
+  stocks: [
+    {
+      athlete: MongooseSchema.Types.ObjectId;
+      quantity: number;
+      belongTo: string; // originally should be null otherwise it will be belong to another investor
     },
-    belongTo: {
-      type: String,
-      default: null
-    }
-  }])
-  stocks: [{
-    athlete: MongooseSchema.Types.ObjectId;
-    quantity: number;
-    belongTo: string; // originally should be null otherwise it will be belong to another investor
-  }]
+  ];
 
   @Prop({
     type: [MongooseSchema.Types.ObjectId],
-    ref: 'SignatureItem'
+    ref: 'Item',
   })
   signatureItems: MongooseSchema.Types.ObjectId[];
 
