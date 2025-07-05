@@ -14,7 +14,6 @@ import { InvestorStockService } from 'src/models/investor-stock/investor-stock.s
 import { ItemService } from '../item/item.service';
 import { UpdateCartDto } from './dto/update-cart.dto';
 
-
 @Injectable()
 export class CartService {
   constructor(
@@ -22,56 +21,126 @@ export class CartService {
     private readonly stockService: StockService,
     @Inject(forwardRef(() => InvestorStockService))
     private readonly investorStockService: InvestorStockService,
-    private readonly signatureItemService: ItemService
-  ) { }
+    private readonly signatureItemService: ItemService,
+  ) {}
 
   async create(createCartDto: CreateCartDto) {
+    if (
+      createCartDto.stocks.length > 1 ||
+      createCartDto.signatureItems.length > 1
+    ) {
+      throw new BadRequestException(
+        'You can only add one item or one athlete stock per action',
+      );
+    }
     // Check for existing active cart
-    const cart = await this.cartModel.findOne({
-      investor: createCartDto.investor
+    let cart = await this.cartModel.findOne({
+      investor: createCartDto.investor,
     });
 
     if (cart) {
-      throw new BadRequestException('This investor already has an active cart...');
-    }
+      if (createCartDto.signatureItems) {
+        const itemIndex = cart.signatureItems.findIndex(
+          (sigItem) =>
+            sigItem.item.toString() ===
+            createCartDto.signatureItems[0].item.toString(),
+        );
 
-    // Validate all stocks
-    if (createCartDto.stocks)
-      await Promise.all(createCartDto.stocks.map(async (stock) => {
-        if (stock.belongTo) {
-          // Validate stock from market place
-          const stockOwner = await this.investorStockService.findById(stock.belongTo);
-          if (stockOwner.ownedQuantity < stock.quantity) {
-            throw new BadRequestException('There is no available stocks...');
-          }
+        if (itemIndex > -1) {
+          cart.signatureItems[itemIndex].item = new Types.ObjectId(
+            cart.signatureItems[itemIndex].item,
+          );
+          cart.signatureItems[itemIndex].quantity +=
+            createCartDto.signatureItems[0].quantity;
         } else {
-          // Validate stocks from athlete him self 
-          const stockInfo = await this.stockService.findByAthlete(stock.athlete);
-          if (!stockInfo) {
-            throw new NotFoundException("No stocks exist for this athlete...");
-          }
-          if (stockInfo && stockInfo.availableQuantity < stock.quantity) {
-            throw new BadRequestException("This athlete doesn't have available stocks...");
-          }
+          cart.signatureItems.push({
+            item: new Types.ObjectId(createCartDto.signatureItems[0].item),
+            quantity: createCartDto.signatureItems[0].quantity,
+          });
         }
-      }));
+      }
 
-    // Validate all signature items
-    if (createCartDto.signatureItems)
-      await Promise.all(createCartDto.signatureItems.map(async (sigItem) => {
-        const signatureItem = await this.signatureItemService.findById(sigItem.item);
-        if (!signatureItem) {
-          throw new NotFoundException("No item exist for this id...");
-        }
-        if (signatureItem.availableQuantity < sigItem.quantity) {
-          throw new BadRequestException("This item doesn't have available quantity...");
-        }
-      }))
+      if (createCartDto.stocks) {
+        const athleteIndex = cart.stocks.findIndex(
+          (stock) =>
+            stock.athlete.toString() ===
+            createCartDto.stocks[0].athlete.toString(),
+        );
 
-    // Create the cart after all validations pass
-    const createdCart = await this.cartModel.create(createCartDto);
-    await this.calculateTotalPrice(createdCart)
-    return createdCart;
+        if (athleteIndex > -1) {
+          cart.stocks[athleteIndex].quantity +=
+            createCartDto.stocks[0].quantity;
+        } else {
+          cart.stocks.push({
+            athlete: new Types.ObjectId(createCartDto.stocks[0].athlete),
+            quantity: createCartDto.stocks[0].quantity,
+            belongTo: new Types.ObjectId(
+              createCartDto.stocks[0].belongTo
+                ? createCartDto.stocks[0].belongTo
+                : null,
+            ),
+          });
+        }
+      }
+
+      await cart.save();
+    } else {
+      // Validate all stocks
+      if (createCartDto.stocks)
+        await Promise.all(
+          createCartDto.stocks.map(async (stock) => {
+            if (stock.belongTo) {
+              // Validate stock from market place
+              const stockOwner = await this.investorStockService.findById(
+                stock.belongTo,
+              );
+              if (stockOwner.ownedQuantity < stock.quantity) {
+                throw new BadRequestException(
+                  'There is no available stocks...',
+                );
+              }
+            } else {
+              // Validate stocks from athlete him self
+              const stockInfo = await this.stockService.findByAthlete(
+                stock.athlete,
+              );
+              if (!stockInfo) {
+                throw new NotFoundException(
+                  'No stocks exist for this athlete...',
+                );
+              }
+              if (stockInfo && stockInfo.availableQuantity < stock.quantity) {
+                throw new BadRequestException(
+                  "This athlete doesn't have available stocks...",
+                );
+              }
+            }
+          }),
+        );
+
+      // Validate all signature items
+      if (createCartDto.signatureItems)
+        await Promise.all(
+          createCartDto.signatureItems.map(async (sigItem) => {
+            const signatureItem = await this.signatureItemService.findById(
+              sigItem.item,
+            );
+            if (!signatureItem) {
+              throw new NotFoundException('No item exist for this id...');
+            }
+            if (signatureItem.availableQuantity < sigItem.quantity) {
+              throw new BadRequestException(
+                "This item doesn't have available quantity...",
+              );
+            }
+          }),
+        );
+
+      // Create the cart after all validations pass
+      cart = await this.cartModel.create(createCartDto);
+    }
+    await this.calculateTotalPrice(cart);
+    return cart;
   }
 
   async findOne(id: string): Promise<Cart> {
@@ -92,7 +161,6 @@ export class CartService {
     return cart;
   }
 
-
   async clear(id: string) {
     return await this.cartModel.findByIdAndDelete(id);
   }
@@ -102,9 +170,9 @@ export class CartService {
 
     // Process stocks with quantities
     const stocks = await Promise.all(
-      cart.stocks.map(stock =>
-        this.stockService.findByAthlete(stock.athlete.toString())
-      )
+      cart.stocks.map((stock) =>
+        this.stockService.findByAthlete(stock.athlete.toString()),
+      ),
     );
     stocks.forEach((stock, index) => {
       totalPrice += stock.priceUsd * cart.stocks[index].quantity;
@@ -113,68 +181,85 @@ export class CartService {
     // Process signature items with quantities
     const sigItems = await Promise.all(
       cart.signatureItems.map((sigItem) =>
-        this.signatureItemService.findById(sigItem.item.toString())
-      )
+        this.signatureItemService.findById(sigItem.item.toString()),
+      ),
     );
     sigItems.forEach((item, index) => {
       totalPrice += item.price * cart.signatureItems[index].quantity;
     });
     cart.totalPrice = totalPrice;
-    await cart.save()
+    await cart.save();
   }
-
 
   async update(id: string, updateCartDto: UpdateCartDto) {
-  const cart = await this.cartModel.findById(id);
-  if (!cart) {
-    throw new NotFoundException(`No cart exists for this id: ${id}`);
+    const cart = await this.cartModel.findById(id);
+    if (!cart) {
+      throw new NotFoundException(`No cart exists for this id: ${id}`);
+    }
+
+    if (updateCartDto.stocks && updateCartDto.stocks.length > 0) {
+      await Promise.all(
+        updateCartDto.stocks.map(async (stock) => {
+          if (stock.belongTo) {
+            const stockOwner = await this.investorStockService.findById(
+              stock.belongTo,
+            );
+            if (stockOwner.ownedQuantity < stock.quantity) {
+              throw new BadRequestException('There is no available stocks!');
+            }
+          } else {
+            const stockInfo = await this.stockService.findByAthlete(
+              stock.athlete,
+            );
+            if (!stockInfo) {
+              throw new NotFoundException(
+                `No stocks exist for this athlete: ${stock.athlete}`,
+              );
+            }
+            if (stockInfo.availableQuantity < stock.quantity) {
+              throw new BadRequestException(
+                `This athlete doesn't have available stocks: ${stock.athlete}`,
+              );
+            }
+          }
+        }),
+      );
+
+      cart.stocks = updateCartDto.stocks.map((stock) => ({
+        athlete: new Types.ObjectId(stock.athlete),
+        quantity: stock.quantity,
+        belongTo: stock.belongTo ? new Types.ObjectId(stock.belongTo) : null,
+      }));
+    }
+
+    if (
+      updateCartDto.signatureItems &&
+      updateCartDto.signatureItems.length > 0
+    ) {
+      await Promise.all(
+        updateCartDto.signatureItems.map(async (sigItem) => {
+          const item = await this.signatureItemService.findById(sigItem.item);
+          if (!item) {
+            throw new NotFoundException(
+              `No item exists for this id: ${sigItem.item}`,
+            );
+          }
+          if (item.availableQuantity < sigItem.quantity) {
+            throw new BadRequestException(
+              `This item doesn't have available quantity: ${sigItem.item}`,
+            );
+          }
+        }),
+      );
+
+      cart.signatureItems = updateCartDto.signatureItems.map((sigItem) => ({
+        item: new Types.ObjectId(sigItem.item),
+        quantity: sigItem.quantity,
+      }));
+    }
+
+    await this.calculateTotalPrice(cart);
+
+    return cart;
   }
-
-  if (updateCartDto.stocks && updateCartDto.stocks.length > 0) {
-    await Promise.all(updateCartDto.stocks.map(async (stock) => {
-      if (stock.belongTo) {
-        const stockOwner = await this.investorStockService.findById(stock.belongTo);
-        if (stockOwner.ownedQuantity < stock.quantity) {
-          throw new BadRequestException('There is no available stocks!');
-        }
-      } else {
-        const stockInfo = await this.stockService.findByAthlete(stock.athlete);
-        if (!stockInfo) {
-          throw new NotFoundException(`No stocks exist for this athlete: ${stock.athlete}`);
-        }
-        if (stockInfo.availableQuantity < stock.quantity) {
-          throw new BadRequestException(`This athlete doesn't have available stocks: ${stock.athlete}`);
-        }
-      }
-    }));
-
-    cart.stocks = updateCartDto.stocks.map(stock => ({
-      athlete: new Types.ObjectId(stock.athlete),
-      quantity: stock.quantity,
-      belongTo: stock.belongTo ? new Types.ObjectId(stock.belongTo) : null,
-    }));
-  }
-
-  if (updateCartDto.signatureItems && updateCartDto.signatureItems.length > 0) {
-    await Promise.all(updateCartDto.signatureItems.map(async (sigItem) => {
-      const item = await this.signatureItemService.findById(sigItem.item);
-      if (!item) {
-        throw new NotFoundException(`No item exists for this id: ${sigItem.item}`);
-      }
-      if (item.availableQuantity < sigItem.quantity) {
-        throw new BadRequestException(`This item doesn't have available quantity: ${sigItem.item}`);
-      }
-    }));
-
-    cart.signatureItems = updateCartDto.signatureItems.map(sigItem => ({
-      item: new Types.ObjectId(sigItem.item),
-      quantity: sigItem.quantity,
-    }));
-  }
-
-  await this.calculateTotalPrice(cart);
-
-  return cart;
-}
-  
 }

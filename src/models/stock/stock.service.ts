@@ -5,9 +5,7 @@ import { Model } from 'mongoose';
 
 @Injectable()
 export class StockService {
-  constructor(
-    @InjectModel(Stock.name) private stockModel: Model<Stock>,
-  ) {}
+  constructor(@InjectModel(Stock.name) private stockModel: Model<Stock>) {}
 
   async create(createStockDto: any): Promise<Stock> {
     return await this.stockModel.create(createStockDto);
@@ -22,10 +20,8 @@ export class StockService {
   }
 
   async updateOne(athlete: string, updateStockDto: any) {
-    return await this.stockModel.findOneAndUpdate(
-      { athlete },
-      updateStockDto,
-      { new: true },
-    );
+    return await this.stockModel.findOneAndUpdate({ athlete }, updateStockDto, {
+      new: true,
+    });
   }
 }

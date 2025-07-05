@@ -20,7 +20,7 @@ async function bootstrap() {
   });
 
   app.useGlobalFilters(new GlobalExceptionFilter());
-  
+
   app.enableCors({
     origin: '*',
     credentials: true,

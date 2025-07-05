@@ -6,7 +6,7 @@ import { CreateItemDto } from './dtos/create-item.dto';
 
 @Injectable()
 export class ItemService {
-  constructor(@InjectModel(Item.name) private itemModel: Model<Item>) { }
+  constructor(@InjectModel(Item.name) private itemModel: Model<Item>) {}
 
   async create(createItemDto: CreateItemDto): Promise<Item> {
     return await this.itemModel.create(createItemDto);

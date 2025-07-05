@@ -35,6 +35,4 @@ export class CartController {
   clear(@Param('id') id: string) {
     return this.cartService.clear(id);
   }
-  
-  
 }

@@ -14,7 +14,7 @@ import { UpdateUserDto } from './dto/update-user.dto';
 
 @Controller('users')
 export class UserController {
-  constructor(private readonly userService: UserService) { }
+  constructor(private readonly userService: UserService) {}
 
   @Post()
   create(@Body() createUserDto: CreateUserDto) {
@@ -35,8 +35,6 @@ export class UserController {
   findOne(@Param('id') id: string) {
     return this.userService.findOne(id);
   }
-  
-
 
   @Patch(':id')
   update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto) {
@@ -44,15 +42,20 @@ export class UserController {
   }
 
   @Post('add-athlete-to-cart')
-  buyAthleteCard(@Body('userId') userId: string, @Body('athleteId') athleteId: string) {
+  buyAthleteCard(
+    @Body('userId') userId: string,
+    @Body('athleteId') athleteId: string,
+  ) {
     return this.userService.buyAthleteCard(userId, athleteId);
   }
 
   @Post('add-athlete-to-owned-stocks')
-  addToOwnedStocks(@Body('userId') userId: string, @Body('athleteId') athleteId: string) {
+  addToOwnedStocks(
+    @Body('userId') userId: string,
+    @Body('athleteId') athleteId: string,
+  ) {
     return this.userService.addToOwnedStocks(userId, athleteId);
   }
-
 
   @Delete(':id')
   remove(@Param('id') id: string) {

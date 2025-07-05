@@ -21,7 +21,7 @@ class StockDto {
 
   @IsOptional()
   @IsMongoId()
-  belongTo?: string; 
+  belongTo?: string;
 }
 
 class SignatureItemDto {
