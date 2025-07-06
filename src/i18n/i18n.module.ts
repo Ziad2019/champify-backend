@@ -1,9 +1,5 @@
 import { Module } from '@nestjs/common';
-import {
-  AcceptLanguageResolver,
-  I18nModule,
-  QueryResolver,
-} from 'nestjs-i18n';
+import { AcceptLanguageResolver, I18nModule, QueryResolver } from 'nestjs-i18n';
 import * as path from 'path';
 
 @Module({

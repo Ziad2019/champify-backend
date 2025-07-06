@@ -14,7 +14,7 @@ import { processUploadedFiles } from 'src/shared/utils/process-files';
 
 @Controller('items')
 export class ItemController {
-  constructor(private readonly itemService: ItemService) { }
+  constructor(private readonly itemService: ItemService) {}
 
   @Post()
   @UseInterceptors(createGenericFilesInterceptor('./uploads/athletes'))

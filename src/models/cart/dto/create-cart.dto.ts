@@ -1,4 +1,12 @@
-import { IsMongoId, IsNumber, IsString, IsOptional, IsEnum, ValidateNested, IsArray } from 'class-validator';
+import {
+  IsMongoId,
+  IsNumber,
+  IsString,
+  IsOptional,
+  IsEnum,
+  ValidateNested,
+  IsArray,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class StockItemDto {

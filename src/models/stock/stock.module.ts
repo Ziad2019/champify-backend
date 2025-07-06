@@ -6,9 +6,7 @@ import { Stock, StockSchema } from './stock.schema';
 
 @Module({
   imports: [
-    MongooseModule.forFeature([
-      { name: Stock.name, schema: StockSchema },
-    ]),
+    MongooseModule.forFeature([{ name: Stock.name, schema: StockSchema }]),
   ],
   controllers: [StockController],
   providers: [StockService],

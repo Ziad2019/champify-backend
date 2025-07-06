@@ -7,8 +7,8 @@ import { Document, Schema as MongooseSchema } from 'mongoose';
     transform: (doc, ret) => {
       delete ret.id;
       return ret;
-    }
-  }
+    },
+  },
 })
 export class Stock extends Document {
   @Prop({

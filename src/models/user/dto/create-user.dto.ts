@@ -9,7 +9,7 @@ import {
   IsEnum,
   IsBoolean,
   IsMongoId,
-  IsArray
+  IsArray,
 } from 'class-validator';
 import { IProfile } from 'src/shared/interfaces/User.interface';
 import { UserType } from 'src/shared/interfaces/User.interface';
@@ -65,12 +65,12 @@ export class CreateUserDto {
 
   @IsOptional()
   picture: string;
-  
+
   @IsOptional()
   @IsArray()
   @IsMongoId({ each: true })
   sports?: string[];
-  
+
   @IsOptional()
   @IsArray()
   @IsMongoId({ each: true })

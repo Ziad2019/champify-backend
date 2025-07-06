@@ -27,7 +27,10 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     let message = 'Internal server error';
     if (exception instanceof HttpException) {
       const response = exception.getResponse();
-      message = typeof response === 'string' ? response : response['message'] || message;
+      message =
+        typeof response === 'string'
+          ? response
+          : response['message'] || message;
     } else if (exception instanceof Error) {
       message = exception.message;
     }
