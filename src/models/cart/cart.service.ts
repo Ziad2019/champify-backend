@@ -12,7 +12,8 @@ import { Model, Types } from 'mongoose';
 import { StockService } from '../stock/stock.service';
 import { InvestorStockService } from 'src/models/investor-stock/investor-stock.service';
 import { ItemService } from '../item/item.service';
-import { UpdateCartDto } from './dto/update-cart.dto';
+import { SignatureItemDto, StockDto, UpdateCartDto } from './dto/update-cart.dto';
+
 
 @Injectable()
 export class CartService {
@@ -190,76 +191,114 @@ export class CartService {
     cart.totalPrice = totalPrice;
     await cart.save();
   }
-
+ 
   async update(id: string, updateCartDto: UpdateCartDto) {
     const cart = await this.cartModel.findById(id);
     if (!cart) {
       throw new NotFoundException(`No cart exists for this id: ${id}`);
     }
 
-    if (updateCartDto.stocks && updateCartDto.stocks.length > 0) {
-      await Promise.all(
-        updateCartDto.stocks.map(async (stock) => {
-          if (stock.belongTo) {
-            const stockOwner = await this.investorStockService.findById(
-              stock.belongTo,
-            );
-            if (stockOwner.ownedQuantity < stock.quantity) {
-              throw new BadRequestException('There is no available stocks!');
-            }
-          } else {
-            const stockInfo = await this.stockService.findByAthlete(
-              stock.athlete,
-            );
-            if (!stockInfo) {
-              throw new NotFoundException(
-                `No stocks exist for this athlete: ${stock.athlete}`,
-              );
-            }
-            if (stockInfo.availableQuantity < stock.quantity) {
-              throw new BadRequestException(
-                `This athlete doesn't have available stocks: ${stock.athlete}`,
-              );
-            }
-          }
-        }),
-      );
-
-      cart.stocks = updateCartDto.stocks.map((stock) => ({
+    if (updateCartDto.stocks) {
+      await this.validateStocks(updateCartDto.stocks);
+      const stocksWithObjectId = updateCartDto.stocks.map(stock => ({
+        ...stock,
         athlete: new Types.ObjectId(stock.athlete),
-        quantity: stock.quantity,
         belongTo: stock.belongTo ? new Types.ObjectId(stock.belongTo) : null,
       }));
+      cart.stocks = this.mergeItems(cart.stocks, stocksWithObjectId, 'athlete');
     }
 
-    if (
-      updateCartDto.signatureItems &&
-      updateCartDto.signatureItems.length > 0
-    ) {
-      await Promise.all(
-        updateCartDto.signatureItems.map(async (sigItem) => {
-          const item = await this.signatureItemService.findById(sigItem.item);
-          if (!item) {
-            throw new NotFoundException(
-              `No item exists for this id: ${sigItem.item}`,
-            );
-          }
-          if (item.availableQuantity < sigItem.quantity) {
-            throw new BadRequestException(
-              `This item doesn't have available quantity: ${sigItem.item}`,
-            );
-          }
-        }),
-      );
-
-      cart.signatureItems = updateCartDto.signatureItems.map((sigItem) => ({
-        item: new Types.ObjectId(sigItem.item),
-        quantity: sigItem.quantity,
+    if (updateCartDto.signatureItems) {
+      await this.validateSignatureItems(updateCartDto.signatureItems);
+      const signatureItemsWithObjectId = updateCartDto.signatureItems.map(item => ({
+        ...item,
+        item: new Types.ObjectId(item.item),
       }));
+      cart.signatureItems = this.mergeItems(cart.signatureItems, signatureItemsWithObjectId, 'item');
     }
 
     await this.calculateTotalPrice(cart);
-
-    return cart;
+    return await cart.save();
   }
+  private async validateStocks(stocks: StockDto[]) {
+    await Promise.all(
+      stocks.map(async (stock) => {
+        if (stock.quantity === 0) return;
+
+        if (stock.belongTo) {
+          const stockOwner = await this.investorStockService.findById(stock.belongTo);
+          if (!stockOwner || stockOwner.ownedQuantity < stock.quantity) {
+            throw new BadRequestException(`No available stocks for investor: ${stock.belongTo}`);
+          }
+        } else {
+          const stockInfo = await this.stockService.findByAthlete(stock.athlete);
+          if (!stockInfo || stockInfo.availableQuantity < stock.quantity) {
+            throw new BadRequestException(`Not enough available stocks for athlete: ${stock.athlete}`);
+          }
+        }
+      })
+    );
+  }
+  private async validateSignatureItems(items: SignatureItemDto[]) {
+    await Promise.all(
+      items.map(async (item) => {
+        if (item.quantity === 0) return;
+
+        const dbItem = await this.signatureItemService.findById(item.item);
+        if (!dbItem || dbItem.availableQuantity < item.quantity) {
+          throw new BadRequestException(`Not enough available quantity for item: ${item.item}`);
+        }
+      })
+    );
+  }
+
+  private mergeItems<T extends { _id?: string; quantity: number }>(
+    existingItems: T[],
+    updates: T[],
+    identifier: keyof T
+  ): T[] {
+    const updatedMap = new Map<string, T>();
+
+    for (const update of updates) {
+      if (update.quantity === 0) {
+        updatedMap.set(update._id || (update[identifier] as string), null);
+      } else {
+        updatedMap.set(update._id || (update[identifier] as string), update);
+      }
+    }
+
+    const merged: T[] = [];
+
+    for (const existing of existingItems) {
+      const key = existing._id?.toString() || (existing[identifier] as string);
+      const updated = updatedMap.get(key);
+
+      if (updated === undefined) {
+        merged.push(existing); // Keep unchanged
+      } else if (updated !== null) {
+        merged.push({
+          ...existing,
+          ...updated,
+          [identifier]: new Types.ObjectId(updated[identifier] as any),
+        });
+        updatedMap.delete(key);
+      }
+      // else skip (deletion)
+    }
+
+    // Add new items (not matching any existing _id)
+    for (const [_, item] of updatedMap) {
+      if (item) {
+        merged.push({
+          ...item,
+          [identifier]: new Types.ObjectId(item[identifier] as any),
+        } as T);
+      }
+    }
+
+    return merged;
+  }
+  
+    
+
 }

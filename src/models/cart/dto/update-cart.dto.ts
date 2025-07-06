@@ -9,14 +9,18 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
-class StockDto {
+export class StockDto {
+  @IsOptional()
+  @IsMongoId()
+  _id?: string;
+
   @IsDefined()
   @IsMongoId()
   athlete: string;
 
   @IsDefined()
   @IsInt()
-  @Min(1)
+  @Min(0)
   quantity: number;
 
   @IsOptional()
@@ -24,14 +28,18 @@ class StockDto {
   belongTo?: string;
 }
 
-class SignatureItemDto {
+export class SignatureItemDto {
+  @IsOptional()
+  @IsMongoId()
+  _id?: string;
+  
   @IsDefined()
   @IsMongoId()
   item: string;
 
   @IsDefined()
   @IsInt()
-  @Min(1)
+  @Min(0)
   quantity: number;
 }
 

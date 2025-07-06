@@ -5,7 +5,7 @@ import {
   Body,
   Param,
   Delete,
-  Put,
+  Patch,
 } from '@nestjs/common';
 import { CartService } from './cart.service';
 import { CreateCartDto } from './dto/create-cart.dto';
@@ -25,8 +25,8 @@ export class CartController {
   findOne(@Param('id') id: string): Promise<Cart> {
     return this.cartService.findOne(id);
   }
-
-  @Put(':id')
+  
+  @Patch(':id')
   update(@Param('id') id: string, @Body() updateCartDto: UpdateCartDto) {
     return this.cartService.update(id, updateCartDto);
   }
