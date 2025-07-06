@@ -9,8 +9,6 @@ import {
 } from '@nestjs/common';
 import { CartService } from './cart.service';
 import { CreateCartDto } from './dto/create-cart.dto';
-import { UpdateCartDto } from './dto/update-cart.dto';
-import { Cart } from './cart.schema';
 
 @Controller('carts')
 export class CartController {
@@ -19,6 +17,26 @@ export class CartController {
   @Post()
   create(@Body() createCartDto: CreateCartDto) {
     return this.cartService.create(createCartDto);
+  }
+
+  @Get(':id/debug')
+  async debugCart(@Param('id') id: string) {
+    const cartModel = this.cartService['cartModel'];
+
+    // Raw data
+    const rawCart = await cartModel.findById(id);
+
+    // Try populate
+    const populatedCart = await cartModel
+      .findById(id)
+      .populate('stocks.athlete');
+
+    return {
+      raw: rawCart,
+      populated: populatedCart,
+      stocksRaw: rawCart?.stocks,
+      stocksPopulated: populatedCart?.stocks,
+    };
   }
 
   @Get(':id')

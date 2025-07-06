@@ -14,7 +14,6 @@ import { InvestorStockService } from 'src/models/investor-stock/investor-stock.s
 import { ItemService } from '../item/item.service';
 import { SignatureItemDto, StockDto, UpdateCartDto } from './dto/update-cart.dto';
 
-
 @Injectable()
 export class CartService {
   constructor(
