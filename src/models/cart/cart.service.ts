@@ -219,50 +219,81 @@ export class CartService {
     await this.calculateTotalPrice(cart);
     return await cart.save();
   }
-  private async validateStocks(stocks: StockDto[], cartStocks: { athlete: Types.ObjectId }[] = []) {
+  private async validateStocks(stocks: StockDto[], cartStocks: { _id?: Types.ObjectId; athlete: Types.ObjectId }[] = []) {
     await Promise.all(
-      stocks.map(async (stock) => {
-        if (stock.quantity === 0) return;
+      await Promise.all(
+        stocks.map(async (stock) => {
+          if (stock.quantity === 0) return;
 
-        if (
-          cartStocks.some(
-            (cartStock) => cartStock.athlete.toString() === stock.athlete.toString()
-          )
-        ) {
-          throw new BadRequestException(
-            `Stock for athlete id ${stock.athlete} already exists in cart`
-          );
-        }
+          const stockId = stock._id?.toString();
+          const athleteId = stock.athlete.toString();
 
-        if (stock.belongTo) {
-          const stockOwner = await this.investorStockService.findById(stock.belongTo);
-          if (!stockOwner || stockOwner.ownedQuantity < stock.quantity) {
-            throw new BadRequestException(`No available stocks for investor: ${stock.belongTo}`);
+          if (stockId) {
+            const existing = cartStocks.find(cs => cs._id?.toString() === stockId);
+            if (!existing) {
+              throw new BadRequestException(`Stock _id ${stockId} not found in cart`);
+            }
+            if (existing.athlete.toString() !== athleteId) {
+              throw new BadRequestException(
+                `Mismatched athlete: existing _id ${stockId} does not match athlete ${athleteId}`
+              );
+            }
+          } else {
+            // Prevent adding same athlete again without an _id
+            const duplicate = cartStocks.find(cs => cs.athlete.toString() === athleteId);
+            if (duplicate) {
+              throw new BadRequestException(
+                `Athlete ${athleteId} already exists in cart with a different _id`
+              );
+            }
           }
-        } else {
-          const stockInfo = await this.stockService.findByAthlete(stock.athlete);
-          if (!stockInfo || stockInfo.availableQuantity < stock.quantity) {
-            throw new BadRequestException(`Not enough available stocks for athlete: ${stock.athlete}`);
+
+          if (stock.belongTo) {
+            const stockOwner = await this.investorStockService.findById(stock.belongTo);
+            if (!stockOwner || stockOwner.ownedQuantity < stock.quantity) {
+              throw new BadRequestException(
+                `No available stocks for investor: ${stock.belongTo}`
+              );
+            }
+          } else {
+            const stockInfo = await this.stockService.findByAthlete(stock.athlete);
+            if (!stockInfo || stockInfo.availableQuantity < stock.quantity) {
+              throw new BadRequestException(
+                `Not enough available stocks for athlete: ${stock.athlete}`
+              );
+            }
           }
-        }
-      })
-    );
+        })
+      ));
   }
   private async validateSignatureItems(
     items: SignatureItemDto[],
-    cartSignatureItems: { item: Types.ObjectId }[] = []
+    cartSignatureItems: { _id?: Types.ObjectId; item: Types.ObjectId }[] = []
   ) {
     await Promise.all(
       items.map(async (item) => {
         if (item.quantity === 0) return;
-        if (
-          cartSignatureItems.some(
-            (cartItem) => cartItem.item.toString() === item.item.toString()
-          )
-        ) {
-          throw new BadRequestException(
-            `Signature item with id ${item.item} already exists in cart`
-          );
+
+        const itemId = item.item.toString();
+        const entryId = item._id?.toString();
+
+        if (entryId) {
+          const existing = cartSignatureItems.find(cs => cs._id?.toString() === entryId);
+          if (!existing) {
+            throw new BadRequestException(`SignatureItem _id ${entryId} not found in cart`);
+          }
+          if (existing.item.toString() !== itemId) {
+            throw new BadRequestException(
+              `Mismatched item: existing _id ${entryId} does not match item ${itemId}`
+            );
+          }
+        } else {
+          const duplicate = cartSignatureItems.find(cs => cs.item.toString() === itemId);
+          if (duplicate) {
+            throw new BadRequestException(
+              `Item ${itemId} already exists in cart with a different _id`
+            );
+          }
         }
 
         const dbItem = await this.signatureItemService.findById(item.item);
@@ -272,6 +303,7 @@ export class CartService {
       })
     );
   }
+  
 
   private mergeItems<T extends { _id?: string; quantity: number }>(
     existingItems: T[],
