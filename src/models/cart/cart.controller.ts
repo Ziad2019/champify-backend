@@ -9,6 +9,8 @@ import {
 } from '@nestjs/common';
 import { CartService } from './cart.service';
 import { CreateCartDto } from './dto/create-cart.dto';
+import { Cart } from './cart.schema';
+import { UpdateCartDto } from './dto/update-cart.dto';
 
 @Controller('carts')
 export class CartController {

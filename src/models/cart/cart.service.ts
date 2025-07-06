@@ -198,7 +198,7 @@ export class CartService {
     }
 
     if (updateCartDto.stocks) {
-      await this.validateStocks(updateCartDto.stocks);
+      await this.validateStocks(updateCartDto.stocks, cart.stocks);
       const stocksWithObjectId = updateCartDto.stocks.map(stock => ({
         ...stock,
         athlete: new Types.ObjectId(stock.athlete),
@@ -208,7 +208,7 @@ export class CartService {
     }
 
     if (updateCartDto.signatureItems) {
-      await this.validateSignatureItems(updateCartDto.signatureItems);
+      await this.validateSignatureItems(updateCartDto.signatureItems, cart.signatureItems);
       const signatureItemsWithObjectId = updateCartDto.signatureItems.map(item => ({
         ...item,
         item: new Types.ObjectId(item.item),
@@ -219,10 +219,20 @@ export class CartService {
     await this.calculateTotalPrice(cart);
     return await cart.save();
   }
-  private async validateStocks(stocks: StockDto[]) {
+  private async validateStocks(stocks: StockDto[], cartStocks: { athlete: Types.ObjectId }[] = []) {
     await Promise.all(
       stocks.map(async (stock) => {
         if (stock.quantity === 0) return;
+
+        if (
+          cartStocks.some(
+            (cartStock) => cartStock.athlete.toString() === stock.athlete.toString()
+          )
+        ) {
+          throw new BadRequestException(
+            `Stock for athlete id ${stock.athlete} already exists in cart`
+          );
+        }
 
         if (stock.belongTo) {
           const stockOwner = await this.investorStockService.findById(stock.belongTo);
@@ -238,10 +248,22 @@ export class CartService {
       })
     );
   }
-  private async validateSignatureItems(items: SignatureItemDto[]) {
+  private async validateSignatureItems(
+    items: SignatureItemDto[],
+    cartSignatureItems: { item: Types.ObjectId }[] = []
+  ) {
     await Promise.all(
       items.map(async (item) => {
         if (item.quantity === 0) return;
+        if (
+          cartSignatureItems.some(
+            (cartItem) => cartItem.item.toString() === item.item.toString()
+          )
+        ) {
+          throw new BadRequestException(
+            `Signature item with id ${item.item} already exists in cart`
+          );
+        }
 
         const dbItem = await this.signatureItemService.findById(item.item);
         if (!dbItem || dbItem.availableQuantity < item.quantity) {
