@@ -39,7 +39,7 @@ export class Cart extends Document {
     {
       item: {
         type: MongooseSchema.Types.ObjectId,
-        ref: 'SignatureItem',
+        ref: 'Item',
         required: true,
       },
       quantity: {
