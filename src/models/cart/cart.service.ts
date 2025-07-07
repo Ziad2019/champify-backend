@@ -26,7 +26,7 @@ export class CartService {
     @Inject(forwardRef(() => InvestorStockService))
     private readonly investorStockService: InvestorStockService,
     private readonly signatureItemService: ItemService,
-  ) {}
+  ) { }
 
   async create(createCartDto: CreateCartDto) {
     const stocksLength = createCartDto.stocks?.length ?? 0;
@@ -147,11 +147,14 @@ export class CartService {
   }
 
   async findOne(id: string): Promise<Cart> {
-    const cart = await this.cartModel.findById(id);
+    const cart = await this.cartModel.findById(id)
+      .populate('investor')
+      .populate('stocks.athlete')
+      .populate('stocks.belongTo')
+      .populate('signatureItems.item');
     if (!cart) {
       throw new NotFoundException('No cart exsist for this id...');
     }
-    //await this.calculateTotalPrice(cart);
     return cart;
   }
 
