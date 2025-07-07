@@ -87,8 +87,8 @@ export class Athlete extends Document {
       video: String,
       startDate: {
         type: String,
-        default: () => TimeUtils.formatForDisplay(new Date())
-      }
+        default: () => TimeUtils.formatForDisplay(new Date()),
+      },
     },
     _id: false,
   })

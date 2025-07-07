@@ -1,9 +1,4 @@
-import {
-  IsString,
-  IsArray,
-  IsOptional,
-  IsMongoId,
-} from 'class-validator';
+import { IsString, IsArray, IsOptional, IsMongoId } from 'class-validator';
 
 export class CreateInvestorDto {
   @IsMongoId()

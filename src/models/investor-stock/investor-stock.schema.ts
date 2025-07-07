@@ -3,9 +3,9 @@ import { Document, Schema as MongooseSchema } from 'mongoose';
 import { TimeUtils } from 'src/shared/utils/time.utils';
 
 @Schema({
-  toJSON: { 
+  toJSON: {
     virtuals: true,
-     transform: (doc, ret) => {
+    transform: (doc, ret) => {
       delete ret.id;
       return ret;
     },
@@ -35,7 +35,7 @@ export class InvestorStock extends Document {
 
   @Prop()
   sellingSource: string;
-  
+
   @Prop({ default: () => TimeUtils.formatForDisplay(new Date()) })
   transactionDate: string;
 }

@@ -11,7 +11,7 @@ export class CreateItemDto {
   @IsNumber()
   @IsOptional()
   availableQuantity: number;
-  
+
   @IsNotEmpty()
   @IsNumber()
   price: number;

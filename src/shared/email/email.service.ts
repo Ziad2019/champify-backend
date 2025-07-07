@@ -10,14 +10,18 @@ export class EmailService {
   constructor() {
     const apiKey = process.env.SENDGRID_API_KEY;
     if (!apiKey) {
-      this.logger.error('SendGrid API key is not defined in environment variables');
+      this.logger.error(
+        'SendGrid API key is not defined in environment variables',
+      );
     }
     sgMail.setApiKey(apiKey);
 
     // Use a domain-specific email rather than generic no-reply
     this.senderEmail = process.env.SENDER_EMAIL || 'support@champify.com';
     this.senderName = process.env.SENDER_NAME || 'Champify Support';
-    this.logger.log(`Email service initialized with sender: ${this.senderName} <${this.senderEmail}>`);
+    this.logger.log(
+      `Email service initialized with sender: ${this.senderName} <${this.senderEmail}>`,
+    );
   }
 
   async sendVerificationCode(email: string, otp: number) {
@@ -113,19 +117,19 @@ export class EmailService {
       `,
     };
 
-      await sgMail.send(msg);
+    await sgMail.send(msg);
   }
 
   async verifyOtpAndResetPassword(email: string) {
-      const msg = {
-        to: email,
-        from: {
-          email: this.senderEmail,
-          name: this.senderName
-        },
-        subject: 'Champify Security Alert - Password Changed',
-        text: `Hello,\n\nThis message confirms that the password for your Champify account has been changed successfully.\n\nIf you did not make this change, please contact our support team immediately at support@champify.com.\n\nThe Champify Team`,
-        html: `
+    const msg = {
+      to: email,
+      from: {
+        email: this.senderEmail,
+        name: this.senderName,
+      },
+      subject: 'Champify Security Alert - Password Changed',
+      text: `Hello,\n\nThis message confirms that the password for your Champify account has been changed successfully.\n\nIf you did not make this change, please contact our support team immediately at support@champify.com.\n\nThe Champify Team`,
+      html: `
           <!DOCTYPE html>
           <html>
             <head>
@@ -168,21 +172,21 @@ export class EmailService {
             </body>
           </html>
         `,
-        mailSettings: {
-          sandboxMode: {
-            enable: false
-          }
+      mailSettings: {
+        sandboxMode: {
+          enable: false,
         },
-        trackingSettings: {
-          clickTracking: {
-            enable: true
-          },
-          openTracking: {
-            enable: true
-          }
-        }
-      };
+      },
+      trackingSettings: {
+        clickTracking: {
+          enable: true,
+        },
+        openTracking: {
+          enable: true,
+        },
+      },
+    };
 
-      await sgMail.send(msg);
+    await sgMail.send(msg);
   }
 }

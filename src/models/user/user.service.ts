@@ -11,7 +11,7 @@ export class UserService {
   constructor(
     @InjectModel(User.name) private userModel: Model<User>,
     private readonly investorSerivce: InvestorService,
-  ) { }
+  ) {}
 
   async create(userData: any): Promise<User> {
     const newUser = await this.userModel.create(userData);
@@ -37,11 +37,9 @@ export class UserService {
     }
 
     // Then perform the update
-    return this.userModel.findByIdAndUpdate(
-      id,
-      updateUserDto,
-      { new: true }
-    ).exec();
+    return this.userModel
+      .findByIdAndUpdate(id, updateUserDto, { new: true })
+      .exec();
   }
 
   remove(id: number) {
@@ -62,28 +60,22 @@ export class UserService {
   }
 
   async updateOneByEmail(email: string, updateData: any): Promise<User | null> {
-    return this.userModel.findOneAndUpdate(
-      { email },
-      updateData,
-      {
-        new: true,  // Return the updated document
-        upsert: false // Don't create a new document if not found
-      }
-    )
+    return this.userModel
+      .findOneAndUpdate({ email }, updateData, {
+        new: true, // Return the updated document
+        upsert: false, // Don't create a new document if not found
+      })
       .populate('sports')
       .populate('countries')
       .exec();
   }
 
   async updateOneById(id: string, updateData: any): Promise<User | null> {
-    return this.userModel.findByIdAndUpdate(
-      id,
-      updateData,
-      {
-        new: true,  // Return the updated document
-        upsert: false  // Don't create a new document if not found
-      }
-    )
+    return this.userModel
+      .findByIdAndUpdate(id, updateData, {
+        new: true, // Return the updated document
+        upsert: false, // Don't create a new document if not found
+      })
       .populate('sports')
       .populate('countries')
       .exec();
@@ -99,9 +91,9 @@ export class UserService {
     }
 
     return this.userModel.findByIdAndUpdate(
-      userId,  // Use userId directly as a string
+      userId, // Use userId directly as a string
       { $addToSet: { cart: athleteId } },
-      { new: true }
+      { new: true },
     );
   }
 
@@ -109,23 +101,25 @@ export class UserService {
     return this.userModel.findByIdAndUpdate(
       userId,
       { $addToSet: { ownedStocks: athleteId } },
-      { new: true }
+      { new: true },
     );
   }
 
   getOwnedStocks(userId: string) {
     console.log(userId);
-    return this.userModel.findById(userId)
+    return this.userModel
+      .findById(userId)
       .select('ownedStocks')
       .populate({
         path: 'ownedStocks',
-        select: 'name_en name_ar rank category sport generalInfo.photo sportAndAchievements.atpItfRanking stockInfo',
+        select:
+          'name_en name_ar rank category sport generalInfo.photo sportAndAchievements.atpItfRanking stockInfo',
         populate: [
           { path: 'sport', select: 'name logo' },
           { path: 'rank', select: 'name logo' },
           { path: 'category', select: 'name' },
-          { path: 'stockInfo', select: 'priceUsd' }
-        ]
+          { path: 'stockInfo', select: 'priceUsd' },
+        ],
       });
   }
 }

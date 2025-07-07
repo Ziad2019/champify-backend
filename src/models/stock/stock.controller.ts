@@ -16,9 +16,6 @@ export class StockController {
     @Param('athleteId') athleteId: string,
     @Body() updateStockDto: UpdateStockDto,
   ) {
-    return await this.StockService.updateOne(
-      athleteId,
-      updateStockDto,
-    );
+    return await this.StockService.updateOne(athleteId, updateStockDto);
   }
 }
