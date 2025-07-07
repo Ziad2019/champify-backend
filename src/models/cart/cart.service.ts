@@ -29,10 +29,9 @@ export class CartService {
   ) {}
 
   async create(createCartDto: CreateCartDto) {
-    if (
-      createCartDto.stocks.length > 1 ||
-      createCartDto.signatureItems.length > 1
-    ) {
+    const stocksLength = createCartDto.stocks?.length ?? 0;
+    const signatureItemsLength = createCartDto.signatureItems?.length ?? 0;
+    if (stocksLength > 1 || signatureItemsLength > 1) {
       throw new BadRequestException(
         'You can only add one item or one athlete stock per action',
       );
