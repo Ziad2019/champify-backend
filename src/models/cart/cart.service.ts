@@ -12,6 +12,7 @@ import { Model } from 'mongoose';
 import { StockService } from '../stock/stock.service';
 import { InvestorStockService } from 'src/models/investor-stock/investor-stock.service';
 import { ItemService } from '../item/item.service';
+import { UpdateCartDto } from './dto/update-cart.dto';
 
 @Injectable()
 export class CartService {
@@ -35,6 +36,18 @@ export class CartService {
         'This investor already has an active cart...',
       );
     }
+
+    // Process signatureItems to extract just the item IDs
+    const processedSignatureItems = createCartDto.signatureItems?.map(
+      (item) => {
+        // If item is a DTO with item field, extract the item ID
+        if (typeof item === 'object' && item.item) {
+          return item.item;
+        }
+        // If it's already just an ID, return as is
+        return item;
+      },
+    );
 
     // Validate all stocks
     await Promise.all(
@@ -61,14 +74,11 @@ export class CartService {
       }),
     );
 
-    // // Validate all signature items
-    // await Promise.all(createCartDto.signatureItems.map(async (itemId) => {
-    //   const sigItem = await this.signatureItemService.findById(itemId);
-
-    // }))
-
     // Create the cart after all validations pass
-    const createdCart = await this.cartModel.create(createCartDto);
+    const createdCart = await this.cartModel.create({
+      ...createCartDto,
+      signatureItems: processedSignatureItems,
+    });
     await this.calculateTotalPrice(createdCart);
     return createdCart;
   }
@@ -99,6 +109,14 @@ export class CartService {
 
   async clear(id: string) {
     return await this.cartModel.findByIdAndDelete(id);
+  }
+
+  async update(id: string, updateCartDto: UpdateCartDto) {
+    const cart = await this.cartModel.findByIdAndUpdate(id, updateCartDto, {
+      new: true,
+    });
+    await this.calculateTotalPrice(cart);
+    return cart;
   }
 
   private async calculateTotalPrice(cart: Cart) {
