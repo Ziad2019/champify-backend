@@ -147,16 +147,20 @@ export class CartService {
   }
 
   async findOne(id: string): Promise<Cart> {
-    const cart = await this.cartModel.findById(id)
-      .populate('investor')
-      .populate('stocks.athlete')
-      .populate('stocks.belongTo')
-      .populate('signatureItems.item');
-    if (!cart) {
-      throw new NotFoundException('No cart exsist for this id...');
-    }
+    const cart = await this.cartModel.findById(id).populate([
+      { path: 'investor' },
+      {
+        path: 'stocks.athlete',
+        populate: { path: 'rank' },
+      },
+      { path: 'stocks.belongTo' },
+      { path: 'signatureItems.item' },
+    ]);
+
+    if (!cart) throw new NotFoundException('No cart exists for this id...');
     return cart;
   }
+  
 
   async findByInvestor(investor: string) {
     const cart = await this.cartModel.findOne({ investor });
@@ -196,7 +200,7 @@ export class CartService {
     cart.totalPrice = totalPrice;
     await cart.save();
   }
-
+  
   async update(id: string, updateCartDto: UpdateCartDto) {
     const cart = await this.cartModel.findById(id);
     if (!cart) {
@@ -230,8 +234,6 @@ export class CartService {
         'item',
       );
     }
-
-    await this.calculateTotalPrice(cart);
     return await cart.save();
   }
   private async validateStocks(
