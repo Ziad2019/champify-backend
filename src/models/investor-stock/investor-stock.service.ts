@@ -143,14 +143,31 @@ export class InvestorStockService {
       throw new NotFoundException('No investor stock exist for this id...');
     }
 
+    // Only allow selling from 'buying' type stocks
+    if (investorStocks.stockType !== 'buying') {
+      throw new BadRequestException(
+        'Cannot sell stocks that are not of type "buying"',
+      );
+    }
+
     // check if investor sell stocks more than what he has
     if (investorStocks.ownedQuantity < updateInvestorStocksDto.stocksQuantity) {
-      throw new BadRequestException('Invalid stocks number...');
-    } else {
-      await this.investorStockModel.findByIdAndUpdate(id, {
-        $inc: { ownedQuantity: -updateInvestorStocksDto.stocksQuantity },
-      });
+      throw new BadRequestException(
+        `Invalid stocks number. You own ${investorStocks.ownedQuantity} stocks but trying to sell ${updateInvestorStocksDto.stocksQuantity} stocks.`,
+      );
     }
+
+    // validate that the quantity is positive
+    if (updateInvestorStocksDto.stocksQuantity <= 0) {
+      throw new BadRequestException(
+        'Stock quantity to sell must be greater than 0',
+      );
+    }
+
+    // Update the owned quantity
+    await this.investorStockModel.findByIdAndUpdate(id, {
+      $inc: { ownedQuantity: -updateInvestorStocksDto.stocksQuantity },
+    });
 
     // create new stock for investor from type 'selling' to put it in the market place
     return await this.investorStockModel.create({
