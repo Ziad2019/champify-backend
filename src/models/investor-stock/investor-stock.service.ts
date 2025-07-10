@@ -58,18 +58,21 @@ export class InvestorStockService {
           if (sellingStock.ownedQuantity == 0)
             await this.investorStockModel.findByIdAndDelete(sellingStock._id);
         } else {
-          await this.stockService.updateOne(stock.athlete.toString(), {
-            $inc: {
-              availableQuantity: -stock.quantity,
-              soldQuantity: stock.quantity,
+          await this.stockService.updateOne(
+            (stock.athlete._id || stock.athlete).toString(),
+            {
+              $inc: {
+                availableQuantity: -stock.quantity,
+                soldQuantity: stock.quantity,
+              },
             },
-          });
+          );
         }
 
         if (!oldStock)
           return await this.investorStockModel.create({
             investor: cart.investor,
-            athlete: stock.athlete,
+            athlete: stock.athlete._id || stock.athlete,
             ownedQuantity: stock.quantity,
           });
         else return oldStock;
