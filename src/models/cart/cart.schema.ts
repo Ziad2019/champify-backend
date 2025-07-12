@@ -12,6 +12,7 @@ export class Cart extends Document {
 
   @Prop([
     {
+      _id: MongooseSchema.Types.ObjectId,
       athlete: {
         type: MongooseSchema.Types.ObjectId,
         ref: 'Athlete',
@@ -30,6 +31,7 @@ export class Cart extends Document {
     },
   ])
   stocks: {
+    _id?: Types.ObjectId;
     athlete: Types.ObjectId;
     quantity: number;
     belongTo: Types.ObjectId | null;
@@ -37,9 +39,10 @@ export class Cart extends Document {
 
   @Prop([
     {
+      _id: MongooseSchema.Types.ObjectId,
       item: {
         type: MongooseSchema.Types.ObjectId,
-        ref: 'SignatureItem',
+        ref: 'Item',
         required: true,
       },
       quantity: {
@@ -50,6 +53,7 @@ export class Cart extends Document {
     },
   ])
   signatureItems: {
+    _id?: Types.ObjectId;
     item: Types.ObjectId;
     quantity: number;
   }[];

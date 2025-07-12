@@ -21,31 +21,11 @@ export class CartController {
     return this.cartService.create(createCartDto);
   }
 
-  @Get(':id/debug')
-  async debugCart(@Param('id') id: string) {
-    const cartModel = this.cartService['cartModel'];
-
-    // Raw data
-    const rawCart = await cartModel.findById(id);
-
-    // Try populate
-    const populatedCart = await cartModel
-      .findById(id)
-      .populate('stocks.athlete');
-
-    return {
-      raw: rawCart,
-      populated: populatedCart,
-      stocksRaw: rawCart?.stocks,
-      stocksPopulated: populatedCart?.stocks,
-    };
-  }
-
   @Get(':id')
   findOne(@Param('id') id: string): Promise<Cart> {
     return this.cartService.findOne(id);
   }
-  
+
   @Patch(':id')
   update(@Param('id') id: string, @Body() updateCartDto: UpdateCartDto) {
     return this.cartService.update(id, updateCartDto);
@@ -54,5 +34,21 @@ export class CartController {
   @Delete(':id')
   clear(@Param('id') id: string) {
     return this.cartService.clear(id);
+  }
+  
+  @Delete(':id/stock/:stockId')
+  async removeStock(
+    @Param('id') cartId: string,
+    @Param('stockId') stockId: string,
+  ) {
+    return this.cartService.removeStock(cartId, stockId);
+  }
+
+  @Delete(':id/signature-item/:itemId')
+  async removeSignatureItem(
+    @Param('id') cartId: string,
+    @Param('itemId') itemId: string,
+  ) {
+    return this.cartService.removeSignatureItem(cartId, itemId);
   }
 }
