@@ -459,4 +459,8 @@ export class AthleteService {
       }
     }
   }
+  async findById(id: string) {
+    return await this.athleteModel.findById(id).populate('rank');
+  }
+
 }
