@@ -36,4 +36,8 @@ export class ItemService {
 
     return Promise.all(createdItems);
   }
+  async updateOne(id: string, update: any) {
+    return this.itemModel.findByIdAndUpdate(id, update);
+  }
+
 }

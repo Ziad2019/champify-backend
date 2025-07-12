@@ -1,3 +1,4 @@
+// cart.controller.ts
 import {
   Controller,
   Get,
@@ -6,49 +7,47 @@ import {
   Param,
   Delete,
   Patch,
+  Query,
 } from '@nestjs/common';
 import { CartService } from './cart.service';
 import { CreateCartDto } from './dto/create-cart.dto';
-import { Cart } from './cart.schema';
 import { UpdateCartDto } from './dto/update-cart.dto';
 
 @Controller('carts')
 export class CartController {
-  constructor(private readonly cartService: CartService) {}
+  constructor(private readonly cartService: CartService) { }
 
   @Post()
-  create(@Body() createCartDto: CreateCartDto) {
-    return this.cartService.create(createCartDto);
-  }
-
-  @Get(':id')
-  findOne(@Param('id') id: string): Promise<Cart> {
-    return this.cartService.findOne(id);
+  create(@Body() dto: CreateCartDto) {
+    return this.cartService.create(dto);
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateCartDto: UpdateCartDto) {
-    return this.cartService.update(id, updateCartDto);
+  update(@Param('id') id: string, @Body() dto: UpdateCartDto) {
+    return this.cartService.update(id, dto);
+  }
+
+  @Get(':id')
+  findOne(@Param('id') id: string) {
+    return this.cartService.findOne(id);
+  }
+
+  @Get()
+  findByInvestor(@Query('investor') investor: string) {
+    return this.cartService.findByInvestor(investor);
   }
 
   @Delete(':id')
   clear(@Param('id') id: string) {
     return this.cartService.clear(id);
   }
-  
-  @Delete(':id/stock/:stockId')
-  async removeStock(
-    @Param('id') cartId: string,
-    @Param('stockId') stockId: string,
-  ) {
-    return this.cartService.removeStock(cartId, stockId);
-  }
 
-  @Delete(':id/signature-item/:itemId')
-  async removeSignatureItem(
+  @Delete(':id/:refType/:refId')
+  removeItem(
     @Param('id') cartId: string,
-    @Param('itemId') itemId: string,
+    @Param('refType') refType: 'Athlete' | 'Item',
+    @Param('refId') refId: string,
   ) {
-    return this.cartService.removeSignatureItem(cartId, itemId);
+    return this.cartService.removeItem(cartId, refType, refId);
   }
 }

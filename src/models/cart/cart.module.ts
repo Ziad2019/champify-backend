@@ -7,6 +7,7 @@ import { StockModule } from '../stock/stock.module';
 import { CartController } from './cart.controller';
 import { InvestorStockModule } from '../investor-stock/investor-stock.module';
 import { ItemModule } from '../item/item.module';
+import { AthleteModule } from '../athlete/athlete.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { ItemModule } from '../item/item.module';
     ]),
     StockModule,
     ItemModule,
+    AthleteModule,
     forwardRef(() => InvestorStockModule),
   ],
   controllers: [CartController],
