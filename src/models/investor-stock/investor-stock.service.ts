@@ -31,7 +31,7 @@ export class InvestorStockService {
     const cart = await this.cartService.findOne(createInvestorStockDto.cart);
     if (!cart) throw new NotFoundException('Invalid cart...');
 
-    const stocks = [...cart.stocks.Athlete, ...cart.stocks.Item];
+    const stocks = [...cart.stocks.athletes, ...cart.stocks.items];
 
     const investorStocks = await Promise.all(
       stocks.map(async (stock) => {
@@ -97,27 +97,36 @@ export class InvestorStockService {
   }
 
   async findById(id: string) {
-    const investorStock = await this.investorStockModel.findById(id);
+    const investorStock = await this.investorStockModel
+      .findById(id)
+      .populate([
+        {
+          path: 'athlete',
+          select: 'name stockInfo generalInfo.photo',
+          populate: [{ path: 'stockInfo', select: 'priceUsd' }],
+        },
+        {
+          path: 'item',
+          select: 'name price photo',
+        },
+      ])
+      .lean();
+
     if (!investorStock) {
       throw new NotFoundException('There is no stock exist for this id...');
     }
 
-    return this.investorStockModel.findById(id).populate([
-      {
-        path: 'athlete',
-        select: 'name stockInfo generalInfo.photo',
-        populate: [{ path: 'stockInfo', select: 'priceUsd' }],
-      },
-      {
-        path: 'item',
-        select: 'name price photo',
-      },
-    ]);
+    return investorStock;
   }
 
 
-  async findAll(filterObj, sportId: string = null) {
-    const finalFilter = { ...filterObj };
+
+  async findAll(filterObj, sportId: string = null, refType?: 'Athlete' | 'Item') {
+    const finalFilter: any = { ...filterObj };
+
+    if (refType) {
+      finalFilter.refType = refType;
+    }
 
     if (sportId) {
       const athletes = await this.athleteService.findAll({ sport: sportId });
@@ -125,15 +134,13 @@ export class InvestorStockService {
       finalFilter.athlete = { $in: athleteIds };
     }
 
-    const stocks = await this.investorStockModel.find(finalFilter).populate([
+    return this.investorStockModel.find(finalFilter).lean().populate([
       {
         path: 'athlete',
         select:
-          'name sport country rank category stockInfo dateOfBirth generalInfo.photo sportAndAchievements.atpItfRanking',
+          'name sport stockInfo generalInfo.photo',
         populate: [
           { path: 'sport', select: 'name logo' },
-          { path: 'rank', select: 'name logo color' },
-          { path: 'category', select: 'name' },
           { path: 'stockInfo', select: 'priceUsd' },
         ],
       },
@@ -142,23 +149,8 @@ export class InvestorStockService {
         select: 'name price availableQuantity imageUrl',
       },
     ]);
-
-    // Group stocks by refType
-    const grouped = {
-      Athlete: [],
-      Item: [],
-    };
-
-    for (const stock of stocks) {
-      if (stock.refType === 'Athlete') {
-        grouped.Athlete.push(stock);
-      } else if (stock.refType === 'Item') {
-        grouped.Item.push(stock);
-      }
-    }
-
-    return grouped;
   }
+
 
 
   async sellInvestorStocks(
