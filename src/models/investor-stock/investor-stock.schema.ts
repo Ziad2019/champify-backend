@@ -13,19 +13,17 @@ import { TimeUtils } from 'src/shared/utils/time.utils';
   toObject: { virtuals: true },
 })
 export class InvestorStock extends Document {
-  @Prop({
-    type: MongooseSchema.Types.ObjectId,
-    ref: 'Investor',
-    required: true,
-  })
+  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'Investor', required: true })
   investor: MongooseSchema.Types.ObjectId;
 
-  @Prop({
-    type: MongooseSchema.Types.ObjectId,
-    ref: 'Athlete',
-    required: true,
-  })
-  athlete: MongooseSchema.Types.ObjectId;
+  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'Athlete' })
+  athlete?: MongooseSchema.Types.ObjectId;
+
+  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'Item' })
+  item?: MongooseSchema.Types.ObjectId;
+
+  @Prop({ enum: ['Athlete', 'Item'], required: true })
+  refType: 'Athlete' | 'Item';
 
   @Prop()
   ownedQuantity: number;

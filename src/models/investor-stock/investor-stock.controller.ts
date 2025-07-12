@@ -18,7 +18,7 @@ export class InvestorStockController {
   constructor(
     private readonly investorStockService: InvestorStockService,
     private readonly cartService: CartService,
-  ) {}
+  ) { }
 
   @Post()
   async create(@Body() createInvestorStockDto: CreateInvestorStockDto) {
@@ -27,28 +27,30 @@ export class InvestorStockController {
 
   @Get('investor/:investorId/buying')
   async findAllBuyingForInvestor(@Param('investorId') investor: string) {
-    const investorStocks = await this.investorStockService.findAll({
+    const stocks = await this.investorStockService.findAll({
       investor,
       stockType: 'buying',
     });
+
     return {
-      length: investorStocks.length,
-      investorStocks,
+      length: stocks.Athlete.length + stocks.Item.length,
+      stocks,
     };
   }
 
   @Get('investor/:investorId/selling')
   async findAllSellingForInvestor(@Param('investorId') investor: string) {
-    const investorStocks = await this.investorStockService.findAll({
+    const stocks = await this.investorStockService.findAll({
       investor,
       stockType: 'selling',
     });
-    return {
-      length: investorStocks.length,
-      investorStocks,
-    };
-  }
 
+    return {
+      length: stocks.Athlete.length + stocks.Item.length,
+      stocks,
+    };
+    
+  }
   @Put(':id')
   async sellInvestorStocks(
     @Param('id') id: string,
@@ -59,16 +61,17 @@ export class InvestorStockController {
       updateInvestorStocksDto,
     );
   }
-
+  
   @Get('/market-place')
   async findAllSellingStocks(@Query('sport') sportId: string) {
-    const InvestorsSellingStocks = await this.investorStockService.findAll(
+    const stocks = await this.investorStockService.findAll(
       { stockType: 'selling' },
       sportId,
     );
+
     return {
-      length: InvestorsSellingStocks.length,
-      InvestorsSellingStocks,
+      length: stocks.Athlete.length + stocks.Item.length,
+      stocks,
     };
   }
 
