@@ -98,15 +98,23 @@ export class CartService {
 
     for (const stock of cart.stocks) {
       let refData: any;
+      let priceUsd = 0;
 
       if (stock.refType === 'Athlete') {
-        refData = await this.athleteService.findById(stock.refId.toString());
+        const athlete = await this.athleteService.findById(stock.refId.toString());
+        refData = athlete;
+        const s = await this.stockService.findByAthlete(stock.refId.toString());
+        priceUsd = s?.priceUsd ?? 0;
       } else if (stock.refType === 'Item') {
-        refData = await this.itemService.findById(stock.refId.toString());
+        const item = await this.itemService.findById(stock.refId.toString());
+        refData = item;
+        priceUsd = item?.price ?? 0;
       }
 
       grouped[stock.refType].push({
         ...stock,
+        priceUsd,
+        totalUsd: priceUsd * stock.quantity,
         refData,
       });
     }
