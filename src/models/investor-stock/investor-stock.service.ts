@@ -31,7 +31,7 @@ export class InvestorStockService {
     const cart = await this.cartService.findOne(createInvestorStockDto.cart);
     if (!cart) throw new NotFoundException('Invalid cart...');
 
-    const stocks = [...cart.stocks.Athlete, ...cart.stocks.Item];
+    const stocks = [...cart.stocks.athletes, ...cart.stocks.items];
 
     const investorStocks = await Promise.all(
       stocks.map(async (stock) => {

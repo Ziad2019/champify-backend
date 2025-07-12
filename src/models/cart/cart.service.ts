@@ -91,9 +91,9 @@ export class CartService {
     const cart = await this.cartModel.findById(id).lean();
     if (!cart) throw new NotFoundException('Cart not found');
 
-    const grouped: { Athlete: any[]; Item: any[] } = {
-      Athlete: [],
-      Item: [],
+    const grouped: { athletes: any[]; items: any[] } = {
+      athletes: [],
+      items: [],
     };
 
     for (const stock of cart.stocks) {
@@ -105,18 +105,23 @@ export class CartService {
         refData = athlete;
         const s = await this.stockService.findByAthlete(stock.refId.toString());
         priceUsd = s?.priceUsd ?? 0;
+        grouped.athletes.push({
+          ...stock,
+          priceUsd,
+          totalUsd: priceUsd * stock.quantity,
+          refData,
+        });
       } else if (stock.refType === 'Item') {
         const item = await this.itemService.findById(stock.refId.toString());
         refData = item;
         priceUsd = item?.price ?? 0;
+        grouped.items.push({
+          ...stock,
+          priceUsd,
+          totalUsd: priceUsd * stock.quantity,
+          refData,
+        });
       }
-
-      grouped[stock.refType].push({
-        ...stock,
-        priceUsd,
-        totalUsd: priceUsd * stock.quantity,
-        refData,
-      });
     }
 
     return {
