@@ -33,7 +33,7 @@ export class InvestorStockController {
     });
 
     return {
-      length: stocks.Athlete.length + stocks.Item.length,
+      length: stocks.length,
       stocks,
     };
   }
@@ -46,7 +46,7 @@ export class InvestorStockController {
     });
 
     return {
-      length: stocks.Athlete.length + stocks.Item.length,
+      length: stocks.length,
       stocks,
     };
     
@@ -64,16 +64,49 @@ export class InvestorStockController {
   
   @Get('/market-place')
   async findAllSellingStocks(@Query('sport') sportId: string) {
-    const stocks = await this.investorStockService.findAll(
-      { stockType: 'selling' },
-      sportId,
-    );
+    const [athletes, items] = await Promise.all([
+      this.investorStockService.findAll({ stockType: 'selling' }, sportId, 'Athlete'),
+      this.investorStockService.findAll({ stockType: 'selling' }, null, 'Item'),
+    ]);
 
     return {
-      length: stocks.Athlete.length + stocks.Item.length,
-      stocks,
+      length: athletes.length + items.length,
+      stocks: {
+        athletes: athletes,
+        items: items,
+      },
     };
   }
+
+@Get('/market-place/athletes')
+async findAllAthleteStocks(@Query('sport') sportId: string) {
+  const athleteStocks = await this.investorStockService.findAll(
+    { stockType: 'selling' },
+    sportId,
+    'Athlete'
+  );
+
+  return {
+    length: athleteStocks.length,
+    stocks: athleteStocks,
+  };
+}
+
+@Get('/market-place/items')
+async findAllItemStocks() {
+  const itemStocks = await this.investorStockService.findAll(
+    { stockType: 'selling' },
+    null,
+    'Item'
+  );
+
+  return {
+    length: itemStocks.length,
+    stocks: itemStocks,
+  };
+}
+
+
 
   @Get(':id')
   async findOne(@Param('id') id: string) {
