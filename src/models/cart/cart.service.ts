@@ -160,7 +160,7 @@ export class CartService {
     if (!cart) throw new NotFoundException('No cart exists for this id...');
     return cart;
   }
-  
+
 
   async findByInvestor(investor: string) {
     const cart = await this.cartModel.findOne({ investor });
@@ -200,7 +200,7 @@ export class CartService {
     cart.totalPrice = totalPrice;
     await cart.save();
   }
-  
+
   async update(id: string, updateCartDto: UpdateCartDto) {
     const cart = await this.cartModel.findById(id);
     if (!cart) {
@@ -211,9 +211,11 @@ export class CartService {
       await this.validateStocks(updateCartDto.stocks, cart.stocks);
       const stocksWithObjectId = updateCartDto.stocks.map((stock) => ({
         ...stock,
+        _id: stock._id ? new Types.ObjectId(stock._id) : undefined,
         athlete: new Types.ObjectId(stock.athlete),
         belongTo: stock.belongTo ? new Types.ObjectId(stock.belongTo) : null,
       }));
+
       cart.stocks = this.mergeItems(cart.stocks, stocksWithObjectId, 'athlete');
     }
 
@@ -222,12 +224,12 @@ export class CartService {
         updateCartDto.signatureItems,
         cart.signatureItems,
       );
-      const signatureItemsWithObjectId = updateCartDto.signatureItems.map(
-        (item) => ({
-          ...item,
-          item: new Types.ObjectId(item.item),
-        }),
-      );
+      const signatureItemsWithObjectId = updateCartDto.signatureItems.map((item) => ({
+        ...item,
+        _id: item._id ? new Types.ObjectId(item._id) : undefined,
+        item: new Types.ObjectId(item.item),
+      }));
+
       cart.signatureItems = this.mergeItems(
         cart.signatureItems,
         signatureItemsWithObjectId,
@@ -343,29 +345,35 @@ export class CartService {
     );
   }
 
-  private mergeItems<T extends { _id?: string; quantity: number }>(
+  private mergeItems<T extends { _id?: Types.ObjectId; quantity: number }>(
     existingItems: T[],
     updates: T[],
     identifier: keyof T,
   ): T[] {
-    const updatedMap = new Map<string, T>();
+    const updatedMap = new Map<string, T | null>();
 
     for (const update of updates) {
-      if (update.quantity === 0) {
-        updatedMap.set(update._id || (update[identifier] as string), null);
+      const key =
+        update._id?.toString() ?? (update[identifier] as Types.ObjectId).toString();
+
+      if (update.quantity <= 0) {
+        updatedMap.set(key, null);
       } else {
-        updatedMap.set(update._id || (update[identifier] as string), update);
+        updatedMap.set(key, update);
       }
     }
 
     const merged: T[] = [];
 
     for (const existing of existingItems) {
-      const key = existing._id?.toString() || (existing[identifier] as string);
+      const key =
+        existing._id?.toString() ??
+        (existing[identifier] as Types.ObjectId).toString();
+
       const updated = updatedMap.get(key);
 
       if (updated === undefined) {
-        merged.push(existing); // Keep unchanged
+        merged.push(existing); // keep as is
       } else if (updated !== null) {
         merged.push({
           ...existing,
@@ -374,19 +382,40 @@ export class CartService {
         });
         updatedMap.delete(key);
       }
-      // else skip (deletion)
+      // else (null) => skip (delete)
     }
 
-    // Add new items (not matching any existing _id)
-    for (const [_, item] of updatedMap) {
+    // Add new items that didn't match any existing
+    for (const item of updatedMap.values()) {
       if (item) {
         merged.push({
           ...item,
           [identifier]: new Types.ObjectId(item[identifier] as any),
-        } as T);
+        });
       }
     }
 
     return merged;
+  }
+
+  async removeStock(cartId: string, stockId: string) {
+    const cart = await this.cartModel.findById(cartId);
+    if (!cart) throw new NotFoundException('Cart not found');
+    cart.stocks = cart.stocks.filter(
+      (s) => s._id && s._id.toString() !== stockId,
+    );
+
+    await this.calculateTotalPrice(cart);
+    return cart.save();
+  }
+
+  async removeSignatureItem(cartId: string, itemId: string) {
+    const cart = await this.cartModel.findById(cartId);
+    if (!cart) throw new NotFoundException('Cart not found');
+    cart.signatureItems = cart.signatureItems.filter(
+      (item) => item._id && item._id.toString() !== itemId,
+    );
+    await this.calculateTotalPrice(cart);
+    return cart.save();
   }
 }
