@@ -11,13 +11,14 @@ export class StockService {
     return await this.stockModel.create(createStockDto);
   }
 
-  async findByAthlete(athleteId: string) {
-    const athlete = await this.stockModel.findOne({ athlete: athleteId });
-    if (!athlete) {
-      throw new NotFoundException('No stock exist for this athlete id...');
+  async findByAthlete(athleteId: string): Promise<Stock> {
+    const athleteStock = await this.stockModel.findOne({ athlete: athleteId });
+    if (!athleteStock) {
+      throw new NotFoundException('No stock exists for this athlete ID...');
     }
-    return athlete;
+    return athleteStock;
   }
+
 
   async updateOne(athlete: string, updateStockDto: any) {
     return await this.stockModel.findOneAndUpdate({ athlete }, updateStockDto, {
