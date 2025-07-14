@@ -106,37 +106,45 @@ export class InvestorStockService {
       throw new NotFoundException('There is no stock exist for this id...');
     }
 
-    if (investorStock.refType === 'Athlete') {
-      const athlete = await this.athleteService.findById(investorStock.athlete?.toString(), {
-        populate: [
-          { path: 'sport', select: 'name logo' },
-          { path: 'stockInfo', select: 'priceUsd' },
-        ],
-        select: 'name sport stockInfo generalInfo.photo',
-      });
+    switch (investorStock.refType) {
+      case 'Athlete': {
+        if (!investorStock.athlete) {
+          throw new BadRequestException('Expected athlete reference is missing.');
+        }
 
-      return {
-        ...investorStock,
-        athlete,
-        item: undefined,
-      };
+        const athlete = await this.athleteService.findById(investorStock.athlete.toString(), {
+          populate: [
+            { path: 'sport', select: 'name logo' },
+            { path: 'stockInfo', select: 'priceUsd' },
+          ],
+          select: 'name sport stockInfo generalInfo.photo',
+        });
+
+        return {
+          ...investorStock,
+          athlete
+        };
+      }
+
+      case 'Item': {
+        if (!investorStock.item) {
+          throw new BadRequestException('Expected item reference is missing.');
+        }
+
+        const item = await this.itemService.findById(investorStock.item.toString(), {
+          select: 'name price availableQuantity imageUrl',
+        });
+
+        return {
+          ...investorStock,
+          item
+        };
+      }
+
+      default:
+        throw new BadRequestException('Invalid refType detected.');
     }
-
-    if (investorStock.refType === 'Item') {
-      const item = await this.itemService.findById(investorStock.item?.toString(), {
-        select: 'name price availableQuantity imageUrl',
-      });
-
-      return {
-        ...investorStock,
-        item,
-        athlete: undefined,
-      };
-    }
-
-    return investorStock;
   }
-
 
   async findAll(filterObj: any, sportId: string = null, refType?: RefType) {
     const finalFilter: any = { ...filterObj };
