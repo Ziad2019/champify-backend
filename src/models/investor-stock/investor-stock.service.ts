@@ -100,25 +100,43 @@ export class InvestorStockService {
   async findById(id: string) {
     const investorStock = await this.investorStockModel
       .findById(id)
-      .populate([
-        {
-          path: 'athlete',
-          select: 'name stockInfo generalInfo.photo',
-          populate: [{ path: 'stockInfo', select: 'priceUsd' }],
-        },
-        {
-          path: 'item',
-          select: 'name price photo',
-        },
-      ])
       .lean();
 
     if (!investorStock) {
       throw new NotFoundException('There is no stock exist for this id...');
     }
 
+    if (investorStock.refType === 'Athlete') {
+      const athlete = await this.athleteService.findById(investorStock.athlete?.toString(), {
+        populate: [
+          { path: 'sport', select: 'name logo' },
+          { path: 'stockInfo', select: 'priceUsd' },
+        ],
+        select: 'name sport stockInfo generalInfo.photo',
+      });
+
+      return {
+        ...investorStock,
+        athlete,
+        item: undefined,
+      };
+    }
+
+    if (investorStock.refType === 'Item') {
+      const item = await this.itemService.findById(investorStock.item?.toString(), {
+        select: 'name price availableQuantity imageUrl',
+      });
+
+      return {
+        ...investorStock,
+        item,
+        athlete: undefined,
+      };
+    }
+
     return investorStock;
   }
+
 
   async findAll(filterObj: any, sportId: string = null, refType?: RefType) {
     const finalFilter: any = { ...filterObj };

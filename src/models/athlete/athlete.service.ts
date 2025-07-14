@@ -459,8 +459,21 @@ export class AthleteService {
       }
     }
   }
-  async findById(id: string) {
-    return await this.athleteModel.findById(id).populate('rank');
+  async findById(id: string, options?: { select?: any; populate?: any }) {
+    let query = this.athleteModel.findById(id);
+
+    if (options?.select) {
+      query = query.select(options.select);
+    }
+
+    if (options?.populate) {
+      query = query.populate(options.populate);
+    }
+
+    const athlete = await query.lean();
+    if (!athlete) throw new NotFoundException('Athlete not found');
+    return athlete;
   }
+
 
 }
