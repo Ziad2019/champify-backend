@@ -14,6 +14,7 @@ import { CartService } from '../cart/cart.service';
 import { StockService } from '../stock/stock.service';
 import { AthleteService } from '../athlete/athlete.service';
 import { ItemService } from '../item/item.service';
+import { RefType, StockReference } from './interfaces/investor-stock.interface';
 
 @Injectable()
 export class InvestorStockService {
@@ -31,7 +32,7 @@ export class InvestorStockService {
     const cart = await this.cartService.findOne(createInvestorStockDto.cart);
     if (!cart) throw new NotFoundException('Invalid cart...');
 
-    const stocks = [...cart.stocks.athletes, ...cart.stocks.items];
+    const stocks: StockReference[] = [...cart.stocks.athletes, ...cart.stocks.items];
 
     const investorStocks = await Promise.all(
       stocks.map(async (stock) => {
@@ -119,9 +120,7 @@ export class InvestorStockService {
     return investorStock;
   }
 
-
-
-  async findAll(filterObj, sportId: string = null, refType?: 'Athlete' | 'Item') {
+  async findAll(filterObj: any, sportId: string = null, refType?: RefType) {
     const finalFilter: any = { ...filterObj };
 
     if (refType) {
@@ -137,8 +136,7 @@ export class InvestorStockService {
     return this.investorStockModel.find(finalFilter).lean().populate([
       {
         path: 'athlete',
-        select:
-          'name sport stockInfo generalInfo.photo',
+        select: 'name sport stockInfo generalInfo.photo',
         populate: [
           { path: 'sport', select: 'name logo' },
           { path: 'stockInfo', select: 'priceUsd' },
@@ -150,8 +148,6 @@ export class InvestorStockService {
       },
     ]);
   }
-
-
 
   async sellInvestorStocks(
     id: string,
