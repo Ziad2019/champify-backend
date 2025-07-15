@@ -1,10 +1,16 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { InvestorStockService } from './investor-stock.service';
+import { CreateInvestorStockDto } from './dto/create-investor-stock.dto';
 
 @Controller('marketplace')
 export class MarketplaceController {
     constructor(private readonly investorStockService: InvestorStockService) { }
 
+    @Post('purchase') 
+    async purchaseStocks(@Body() createInvestorStockDto: CreateInvestorStockDto) {
+        return await this.investorStockService.create(createInvestorStockDto);
+    }
+    
     @Get()
     async findAllSellingStocks(@Query('sport') sportId: string) {
         const [athletes, items] = await Promise.all([

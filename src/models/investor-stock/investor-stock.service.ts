@@ -30,63 +30,23 @@ export class InvestorStockService {
 
   async create(createInvestorStockDto: CreateInvestorStockDto) {
     const cart = await this.cartService.findOne(createInvestorStockDto.cart);
-    if (!cart) throw new NotFoundException('Invalid cart...');
+    if (!cart) throw new NotFoundException('Cart not found.');
 
-    const stocks: StockReference[] = [...cart.stocks.athletes, ...cart.stocks.items];
+    const athletes = cart.stocks?.athletes ?? [];
+    const items = cart.stocks?.items ?? [];
+
+    if (athletes.length === 0 && items.length === 0) {
+      throw new BadRequestException('Cart is empty. No stocks to purchase.');
+    }
+
+    const allStocks: StockReference[] = [...athletes, ...items];
 
     const investorStocks = await Promise.all(
-      stocks.map(async (stock) => {
-        let oldStock = null;
-
-        if (stock.belongTo) {
-          const sellingStock = await this.investorStockModel.findByIdAndUpdate(
-            stock.belongTo,
-            { $inc: { ownedQuantity: -stock.quantity } },
-            { new: true },
-          );
-
-          const stockSource = await this.investorStockModel.findByIdAndUpdate(
-            sellingStock.sellingSource,
-            { $inc: { ownedQuantity: stock.quantity } },
-          );
-
-          if (stockSource?.investor.toString() === cart.investor.toString()) {
-            oldStock = stockSource;
-          }
-
-          if (sellingStock.ownedQuantity === 0) {
-            await this.investorStockModel.findByIdAndDelete(sellingStock._id);
-          }
-        } else {
-          const updateDto = {
-            $inc: {
-              availableQuantity: -stock.quantity,
-              soldQuantity: stock.quantity,
-            },
-          };
-
-          if (stock.refType === 'Athlete') {
-            await this.stockService.updateOne(stock.refId.toString(), updateDto);
-          } else {
-            await this.itemService.updateOne(stock.refId.toString(), updateDto);
-          }
-        }
-
-        if (!oldStock) {
-          return await this.investorStockModel.create({
-            investor: cart.investor,
-            athlete: stock.refType === 'Athlete' ? stock.refId : null,
-            item: stock.refType === 'Item' ? stock.refId : null,
-            ownedQuantity: stock.quantity,
-            refType: stock.refType,
-          });
-        }
-
-        return oldStock;
-      }),
+      allStocks.map((stock) => this.processStock(stock, cart))
     );
 
     await this.cartService.clear(cart._id.toString());
+
     return investorStocks.filter(Boolean);
   }
 
@@ -214,4 +174,59 @@ export class InvestorStockService {
       { $inc: { ownedQuantity: investorStock.ownedQuantity } },
     );
   }
+  private async processStock(stock: StockReference, cart: any): Promise<any> {
+    let oldStock = null;
+
+    if (stock.belongTo) {
+      const sellingStock = await this.investorStockModel.findByIdAndUpdate(
+        stock.belongTo,
+        { $inc: { ownedQuantity: -stock.quantity } },
+        { new: true },
+      );
+
+      if (!sellingStock) return null;
+
+      const stockSource = await this.investorStockModel.findByIdAndUpdate(
+        sellingStock.sellingSource,
+        { $inc: { ownedQuantity: stock.quantity } },
+      );
+
+      const isSameInvestor = stockSource?.investor?.toString() === cart.investor.toString();
+      if (isSameInvestor) oldStock = stockSource;
+
+      if (sellingStock.ownedQuantity === 0) {
+        await this.investorStockModel.findByIdAndDelete(sellingStock._id);
+      }
+    } else {
+      await this.updateAvailableStockQuantity(stock);
+    }
+
+    if (!oldStock) {
+      return await this.investorStockModel.create({
+        investor: cart.investor,
+        athlete: stock.refType === 'Athlete' ? stock.refId : null,
+        item: stock.refType === 'Item' ? stock.refId : null,
+        ownedQuantity: stock.quantity,
+        refType: stock.refType,
+      });
+    }
+
+    return oldStock;
+  }
+  private async updateAvailableStockQuantity(stock: StockReference): Promise<void> {
+    const updateDto = {
+      $inc: {
+        availableQuantity: -stock.quantity,
+        soldQuantity: stock.quantity,
+      },
+    };
+
+    if (stock.refType === 'Athlete') {
+      await this.stockService.updateOne(stock.refId.toString(), updateDto);
+    } else if (stock.refType === 'Item') {
+      await this.itemService.updateOne(stock.refId.toString(), updateDto);
+    }
+  }
+
+
 }
