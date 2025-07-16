@@ -58,13 +58,12 @@ export class InvestorStockService {
   }
 
   async findById(id: string) {
-    const investorStock = await this.investorStockModel
-      .findById(id)
-      .lean();
-
+    const investorStock = await this.investorStockModel.findById(id).lean();
     if (!investorStock) {
       throw new NotFoundException('There is no stock exist for this id...');
     }
+
+    const quantity = investorStock.ownedQuantity;
 
     switch (investorStock.refType) {
       case 'Athlete': {
@@ -72,6 +71,7 @@ export class InvestorStockService {
           throw new BadRequestException('Expected athlete reference is missing.');
         }
 
+        // Get the athlete with populated stockInfo (which should contain priceUsd)
         const athlete = await this.athleteService.findById(investorStock.athlete.toString(), {
           populate: [
             { path: 'sport', select: 'name logo' },
@@ -79,10 +79,14 @@ export class InvestorStockService {
           ],
           select: 'name sport stockInfo generalInfo.photo',
         });
+        const priceUsd = (athlete?.stockInfo as any)?.priceUsd ?? 0;
+        const totalUsd = priceUsd * quantity;
 
         return {
           ...investorStock,
-          athlete
+          athlete,
+          priceUsd,
+          totalUsd,
         };
       }
 
@@ -91,13 +95,19 @@ export class InvestorStockService {
           throw new BadRequestException('Expected item reference is missing.');
         }
 
+        // Fetch item with price
         const item = await this.itemService.findById(investorStock.item.toString(), {
           select: 'name price availableQuantity imageUrl',
         });
 
+        const priceUsd = item?.price ?? 0;
+        const totalUsd = priceUsd * quantity;
+
         return {
           ...investorStock,
-          item
+          item,
+          priceUsd,
+          totalUsd,
         };
       }
 
@@ -105,6 +115,7 @@ export class InvestorStockService {
         throw new BadRequestException('Invalid refType detected.');
     }
   }
+
 
   async findAll(filterObj: any, sportId: string = null, refType?: RefType) {
     const finalFilter: any = { ...filterObj };
