@@ -239,5 +239,46 @@ export class InvestorStockService {
     }
   }
 
+  async getStockHistory(
+    investorId: string,
+    refId: string,
+    refType: RefType,
+  ) {
+    const filter: any = {
+      investor: investorId,
+      refType,
+    };
+
+    if (refType === 'Athlete') {
+      filter.athlete = refId;
+    } else {
+      filter.item = refId;
+    }
+
+    const history = await this.investorStockModel
+      .find(filter)
+      .sort({ transactionDate: -1 })
+      .lean();
+
+    const priceMap: Record<string, number> = {};
+
+    if (refType === 'Athlete') {
+      const athlete = await this.athleteService.findById(refId, {
+        select: 'stockInfo',
+        populate: [{ path: 'stockInfo', select: 'priceUsd' }],
+      });
+      priceMap[refId] = (athlete?.stockInfo as any)?.priceUsd ?? 0;
+    } else {
+      const item = await this.itemService.findById(refId, { select: 'price' });
+      priceMap[refId] = item?.price ?? 0;
+    }
+
+    return history.map((h) => ({
+      quantity: h.ownedQuantity,
+      price: priceMap[refId],
+      transactionDate: h.transactionDate,
+      stockType: h.stockType,
+    }));
+  }
 
 }
