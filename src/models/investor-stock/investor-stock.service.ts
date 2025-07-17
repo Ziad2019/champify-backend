@@ -14,6 +14,7 @@ import { CartService } from '../cart/cart.service';
 import { StockService } from '../stock/stock.service';
 import { AthleteService } from '../athlete/athlete.service';
 import { ItemService } from '../item/item.service';
+import { RefType, StockReference } from './interfaces/investor-stock.interface';
 
 @Injectable()
 export class InvestorStockService {
@@ -29,63 +30,23 @@ export class InvestorStockService {
 
   async create(createInvestorStockDto: CreateInvestorStockDto) {
     const cart = await this.cartService.findOne(createInvestorStockDto.cart);
-    if (!cart) throw new NotFoundException('Invalid cart...');
+    if (!cart) throw new NotFoundException('Cart not found.');
 
-    const stocks = [...cart.stocks.athletes, ...cart.stocks.items];
+    const athletes = cart.stocks?.athletes ?? [];
+    const items = cart.stocks?.items ?? [];
+
+    if (athletes.length === 0 && items.length === 0) {
+      throw new BadRequestException('Cart is empty. No stocks to purchase.');
+    }
+
+    const allStocks: StockReference[] = [...athletes, ...items];
 
     const investorStocks = await Promise.all(
-      stocks.map(async (stock) => {
-        let oldStock = null;
-
-        if (stock.belongTo) {
-          const sellingStock = await this.investorStockModel.findByIdAndUpdate(
-            stock.belongTo,
-            { $inc: { ownedQuantity: -stock.quantity } },
-            { new: true },
-          );
-
-          const stockSource = await this.investorStockModel.findByIdAndUpdate(
-            sellingStock.sellingSource,
-            { $inc: { ownedQuantity: stock.quantity } },
-          );
-
-          if (stockSource?.investor.toString() === cart.investor.toString()) {
-            oldStock = stockSource;
-          }
-
-          if (sellingStock.ownedQuantity === 0) {
-            await this.investorStockModel.findByIdAndDelete(sellingStock._id);
-          }
-        } else {
-          const updateDto = {
-            $inc: {
-              availableQuantity: -stock.quantity,
-              soldQuantity: stock.quantity,
-            },
-          };
-
-          if (stock.refType === 'Athlete') {
-            await this.stockService.updateOne(stock.refId.toString(), updateDto);
-          } else {
-            await this.itemService.updateOne(stock.refId.toString(), updateDto);
-          }
-        }
-
-        if (!oldStock) {
-          return await this.investorStockModel.create({
-            investor: cart.investor,
-            athlete: stock.refType === 'Athlete' ? stock.refId : null,
-            item: stock.refType === 'Item' ? stock.refId : null,
-            ownedQuantity: stock.quantity,
-            refType: stock.refType,
-          });
-        }
-
-        return oldStock;
-      }),
+      allStocks.map((stock) => this.processStock(stock, cart))
     );
 
     await this.cartService.clear(cart._id.toString());
+
     return investorStocks.filter(Boolean);
   }
 
@@ -97,31 +58,66 @@ export class InvestorStockService {
   }
 
   async findById(id: string) {
-    const investorStock = await this.investorStockModel
-      .findById(id)
-      .populate([
-        {
-          path: 'athlete',
-          select: 'name stockInfo generalInfo.photo',
-          populate: [{ path: 'stockInfo', select: 'priceUsd' }],
-        },
-        {
-          path: 'item',
-          select: 'name price photo',
-        },
-      ])
-      .lean();
-
+    const investorStock = await this.investorStockModel.findById(id).lean();
     if (!investorStock) {
       throw new NotFoundException('There is no stock exist for this id...');
     }
 
-    return investorStock;
+    const quantity = investorStock.ownedQuantity;
+
+    switch (investorStock.refType) {
+      case 'Athlete': {
+        if (!investorStock.athlete) {
+          throw new BadRequestException('Expected athlete reference is missing.');
+        }
+
+        // Get the athlete with populated stockInfo (which should contain priceUsd)
+        const athlete = await this.athleteService.findById(investorStock.athlete.toString(), {
+          populate: [
+            { path: 'sport', select: 'name logo' },
+            { path: 'stockInfo', select: 'priceUsd' },
+          ],
+          select: 'name sport stockInfo generalInfo.photo',
+        });
+        const priceUsd = (athlete?.stockInfo as any)?.priceUsd ?? 0;
+        const totalUsd = priceUsd * quantity;
+
+        return {
+          ...investorStock,
+          athlete,
+          priceUsd,
+          totalUsd,
+        };
+      }
+
+      case 'Item': {
+        if (!investorStock.item) {
+          throw new BadRequestException('Expected item reference is missing.');
+        }
+
+        // Fetch item with price
+        const item = await this.itemService.findById(investorStock.item.toString(), {
+          select: 'name price availableQuantity imageUrl',
+        });
+
+        const priceUsd = item?.price ?? 0;
+        const totalUsd = priceUsd * quantity;
+
+        return {
+          ...investorStock,
+          item,
+          priceUsd,
+          totalUsd,
+        };
+      }
+
+      default:
+        throw new BadRequestException('Invalid refType detected.');
+    }
   }
 
 
-
-  async findAll(filterObj, sportId: string = null, refType?: 'Athlete' | 'Item') {
+  async findAll(filterObj: any, sportId: string = null, refType?: RefType) {
     const finalFilter: any = { ...filterObj };
 
     if (refType) {
@@ -137,8 +133,7 @@ export class InvestorStockService {
     return this.investorStockModel.find(finalFilter).lean().populate([
       {
         path: 'athlete',
-        select:
-          'name sport stockInfo generalInfo.photo',
+        select: 'name sport stockInfo generalInfo.photo',
         populate: [
           { path: 'sport', select: 'name logo' },
           { path: 'stockInfo', select: 'priceUsd' },
@@ -150,8 +145,6 @@ export class InvestorStockService {
       },
     ]);
   }
-
-
 
   async sellInvestorStocks(
     id: string,
@@ -192,4 +185,59 @@ export class InvestorStockService {
       { $inc: { ownedQuantity: investorStock.ownedQuantity } },
     );
   }
+  private async processStock(stock: StockReference, cart: any): Promise<any> {
+    let oldStock = null;
+
+    if (stock.belongTo) {
+      const sellingStock = await this.investorStockModel.findByIdAndUpdate(
+        stock.belongTo,
+        { $inc: { ownedQuantity: -stock.quantity } },
+        { new: true },
+      );
+
+      if (!sellingStock) return null;
+
+      const stockSource = await this.investorStockModel.findByIdAndUpdate(
+        sellingStock.sellingSource,
+        { $inc: { ownedQuantity: stock.quantity } },
+      );
+
+      const isSameInvestor = stockSource?.investor?.toString() === cart.investor.toString();
+      if (isSameInvestor) oldStock = stockSource;
+
+      if (sellingStock.ownedQuantity === 0) {
+        await this.investorStockModel.findByIdAndDelete(sellingStock._id);
+      }
+    } else {
+      await this.updateAvailableStockQuantity(stock);
+    }
+
+    if (!oldStock) {
+      return await this.investorStockModel.create({
+        investor: cart.investor,
+        athlete: stock.refType === 'Athlete' ? stock.refId : null,
+        item: stock.refType === 'Item' ? stock.refId : null,
+        ownedQuantity: stock.quantity,
+        refType: stock.refType,
+      });
+    }
+
+    return oldStock;
+  }
+  private async updateAvailableStockQuantity(stock: StockReference): Promise<void> {
+    const updateDto = {
+      $inc: {
+        availableQuantity: -stock.quantity,
+        soldQuantity: stock.quantity,
+      },
+    };
+
+    if (stock.refType === 'Athlete') {
+      await this.stockService.updateOne(stock.refId.toString(), updateDto);
+    } else if (stock.refType === 'Item') {
+      await this.itemService.updateOne(stock.refId.toString(), updateDto);
+    }
+  }
+
+
 }
