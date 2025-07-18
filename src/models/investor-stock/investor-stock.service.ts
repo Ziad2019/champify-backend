@@ -77,7 +77,7 @@ export class InvestorStockService {
             { path: 'sport', select: 'name logo' },
             { path: 'stockInfo', select: 'priceUsd' },
           ],
-          select: 'name sport stockInfo generalInfo.photo',
+          select: 'name sport stockInfo generalInfo.photo generalInfo.bio',
         });
         const priceUsd = (athlete?.stockInfo as any)?.priceUsd ?? 0;
         const totalUsd = priceUsd * quantity;
@@ -97,7 +97,7 @@ export class InvestorStockService {
 
         // Fetch item with price
         const item = await this.itemService.findById(investorStock.item.toString(), {
-          select: 'name price availableQuantity imageUrl',
+          select: 'name price availableQuantity bio photo',
         });
 
         const priceUsd = item?.price ?? 0;
@@ -133,7 +133,7 @@ export class InvestorStockService {
     return this.investorStockModel.find(finalFilter).lean().populate([
       {
         path: 'athlete',
-        select: 'name sport stockInfo generalInfo.photo',
+        select: 'name sport stockInfo generalInfo.photo generalInfo.bio',
         populate: [
           { path: 'sport', select: 'name logo' },
           { path: 'stockInfo', select: 'priceUsd' },
@@ -141,7 +141,7 @@ export class InvestorStockService {
       },
       {
         path: 'item',
-        select: 'name price availableQuantity imageUrl',
+        select: 'name price availableQuantity bio photo',
       },
     ]);
   }
