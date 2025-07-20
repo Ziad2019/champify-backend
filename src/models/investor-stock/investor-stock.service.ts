@@ -26,7 +26,7 @@ export class InvestorStockService {
     private readonly stockService: StockService,
     private readonly athleteService: AthleteService,
     private readonly itemService: ItemService,
-  ) { }
+  ) {}
 
   async create(createInvestorStockDto: CreateInvestorStockDto) {
     const cart = await this.cartService.findOne(createInvestorStockDto.cart);
@@ -42,7 +42,7 @@ export class InvestorStockService {
     const allStocks: StockReference[] = [...athletes, ...items];
 
     const investorStocks = await Promise.all(
-      allStocks.map((stock) => this.processStock(stock, cart))
+      allStocks.map((stock) => this.processStock(stock, cart)),
     );
 
     await this.cartService.clear(cart._id.toString());
@@ -68,17 +68,22 @@ export class InvestorStockService {
     switch (investorStock.refType) {
       case 'Athlete': {
         if (!investorStock.athlete) {
-          throw new BadRequestException('Expected athlete reference is missing.');
+          throw new BadRequestException(
+            'Expected athlete reference is missing.',
+          );
         }
 
         // Get the athlete with populated stockInfo (which should contain priceUsd)
-        const athlete = await this.athleteService.findById(investorStock.athlete.toString(), {
-          populate: [
-            { path: 'sport', select: 'name logo' },
-            { path: 'stockInfo', select: 'priceUsd' },
-          ],
-          select: 'name sport stockInfo generalInfo.photo generalInfo.bio',
-        });
+        const athlete = await this.athleteService.findById(
+          investorStock.athlete.toString(),
+          {
+            populate: [
+              { path: 'sport', select: 'name logo' },
+              { path: 'stockInfo', select: 'priceUsd' },
+            ],
+            select: 'name sport stockInfo generalInfo.photo generalInfo.bio',
+          },
+        );
         const priceUsd = (athlete?.stockInfo as any)?.priceUsd ?? 0;
         const totalUsd = priceUsd * quantity;
 
@@ -96,9 +101,12 @@ export class InvestorStockService {
         }
 
         // Fetch item with price
-        const item = await this.itemService.findById(investorStock.item.toString(), {
-          select: 'name price availableQuantity bio photo',
-        });
+        const item = await this.itemService.findById(
+          investorStock.item.toString(),
+          {
+            select: 'name price availableQuantity bio photo',
+          },
+        );
 
         const priceUsd = item?.price ?? 0;
         const totalUsd = priceUsd * quantity;
@@ -116,7 +124,6 @@ export class InvestorStockService {
     }
   }
 
-
   async findAll(filterObj: any, sportId: string = null, refType?: RefType) {
     const finalFilter: any = { ...filterObj };
 
@@ -130,20 +137,23 @@ export class InvestorStockService {
       finalFilter.athlete = { $in: athleteIds };
     }
 
-    return this.investorStockModel.find(finalFilter).lean().populate([
-      {
-        path: 'athlete',
-        select: 'name sport stockInfo generalInfo.photo generalInfo.bio',
-        populate: [
-          { path: 'sport', select: 'name logo' },
-          { path: 'stockInfo', select: 'priceUsd' },
-        ],
-      },
-      {
-        path: 'item',
-        select: 'name price availableQuantity bio photo',
-      },
-    ]);
+    return this.investorStockModel
+      .find(finalFilter)
+      .lean()
+      .populate([
+        {
+          path: 'athlete',
+          select: 'name sport stockInfo generalInfo.photo generalInfo.bio',
+          populate: [
+            { path: 'sport', select: 'name logo' },
+            { path: 'stockInfo', select: 'priceUsd' },
+          ],
+        },
+        {
+          path: 'item',
+          select: 'name price availableQuantity bio photo',
+        },
+      ]);
   }
 
   async sellInvestorStocks(
@@ -202,7 +212,8 @@ export class InvestorStockService {
         { $inc: { ownedQuantity: stock.quantity } },
       );
 
-      const isSameInvestor = stockSource?.investor?.toString() === cart.investor.toString();
+      const isSameInvestor =
+        stockSource?.investor?.toString() === cart.investor.toString();
       if (isSameInvestor) oldStock = stockSource;
 
       if (sellingStock.ownedQuantity === 0) {
@@ -224,7 +235,9 @@ export class InvestorStockService {
 
     return oldStock;
   }
-  private async updateAvailableStockQuantity(stock: StockReference): Promise<void> {
+  private async updateAvailableStockQuantity(
+    stock: StockReference,
+  ): Promise<void> {
     const updateDto = {
       $inc: {
         availableQuantity: -stock.quantity,
@@ -239,11 +252,7 @@ export class InvestorStockService {
     }
   }
 
-  async getStockHistory(
-    investorId: string,
-    refId: string,
-    refType: RefType,
-  ) {
+  async getStockHistory(investorId: string, refId: string, refType: RefType) {
     const filter: any = {
       investor: investorId,
       refType,
@@ -261,24 +270,44 @@ export class InvestorStockService {
       .lean();
 
     const priceMap: Record<string, number> = {};
+    let refData: any = null;
 
     if (refType === 'Athlete') {
       const athlete = await this.athleteService.findById(refId, {
-        select: 'stockInfo',
-        populate: [{ path: 'stockInfo', select: 'priceUsd' }],
+        select: 'stockInfo sport name_en name_ar generalInfo.photo',
+        populate: [
+          { path: 'stockInfo', select: 'priceUsd' },
+          { path: 'sport', select: 'name logo' },
+        ],
       });
+      // Apply base URL transformation to populated sport logo
+      if (
+        (athlete.sport as any)?.logo &&
+        !(athlete.sport as any).logo.startsWith('http')
+      ) {
+        const baseUrl = process.env.BASE_URL || '';
+        (athlete.sport as any).logo = `${baseUrl}${
+          (athlete.sport as any).logo
+        }`;
+      }
       priceMap[refId] = (athlete?.stockInfo as any)?.priceUsd ?? 0;
+      refData = athlete;
     } else {
-      const item = await this.itemService.findById(refId, { select: 'price' });
+      const item = await this.itemService.findById(refId, {
+        select: 'price name photo',
+      });
       priceMap[refId] = item?.price ?? 0;
+      refData = item;
     }
 
-    return history.map((h) => ({
-      quantity: h.ownedQuantity,
-      price: priceMap[refId],
-      transactionDate: h.transactionDate,
-      stockType: h.stockType,
-    }));
+    return {
+      refData,
+      history: history.map((h) => ({
+        quantity: h.ownedQuantity,
+        price: priceMap[refId],
+        transactionDate: h.transactionDate,
+        stockType: h.stockType,
+      })),
+    };
   }
-
 }

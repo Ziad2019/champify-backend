@@ -22,7 +22,7 @@ export class CartService {
     private readonly itemService: ItemService,
     private readonly investorStockService: InvestorStockService,
     private readonly athleteService: AthleteService,
-  ) { }
+  ) {}
 
   async create(dto: CreateCartDto) {
     if (!dto.stocks?.length) throw new BadRequestException('No items provided');
@@ -36,10 +36,15 @@ export class CartService {
     await this.validateEntry(stock);
 
     if (!cart) {
-      cart = await this.cartModel.create({ investor: dto.investor, stocks: [stock] });
+      cart = await this.cartModel.create({
+        investor: dto.investor,
+        stocks: [stock],
+      });
     } else {
       const existingIndex = cart.stocks.findIndex(
-        (s) => s.refType === stock.refType && s.refId.toString() === stock.refId.toString(),
+        (s) =>
+          s.refType === stock.refType &&
+          s.refId.toString() === stock.refId.toString(),
       );
 
       if (existingIndex > -1) {
@@ -48,7 +53,9 @@ export class CartService {
         cart.stocks.push({
           ...stock,
           refId: new Types.ObjectId(stock.refId),
-          belongTo: stock.belongTo ? new Types.ObjectId(stock.belongTo) : undefined,
+          belongTo: stock.belongTo
+            ? new Types.ObjectId(stock.belongTo)
+            : undefined,
         });
       }
 
@@ -67,7 +74,9 @@ export class CartService {
       await this.validateEntry(stock);
 
       const index = cart.stocks.findIndex(
-        (s) => s.refType === stock.refType && s.refId.toString() === stock.refId.toString(),
+        (s) =>
+          s.refType === stock.refType &&
+          s.refId.toString() === stock.refId.toString(),
       );
 
       if (stock.quantity <= 0) {
@@ -78,7 +87,9 @@ export class CartService {
         cart.stocks.push({
           ...stock,
           refId: new Types.ObjectId(stock.refId),
-          belongTo: stock.belongTo ? new Types.ObjectId(stock.belongTo) : undefined,
+          belongTo: stock.belongTo
+            ? new Types.ObjectId(stock.belongTo)
+            : undefined,
         });
       }
     }
@@ -101,7 +112,9 @@ export class CartService {
       let priceUsd = 0;
 
       if (stock.refType === 'Athlete') {
-        const athlete = await this.athleteService.findById(stock.refId.toString());
+        const athlete = await this.athleteService.findById(
+          stock.refId.toString(),
+        );
         refData = athlete;
         const s = await this.stockService.findByAthlete(stock.refId.toString());
         priceUsd = s?.priceUsd ?? 0;
@@ -133,11 +146,6 @@ export class CartService {
       stocks: grouped,
     };
   }
-
-
-
-
-
 
   async findByInvestor(investor: string) {
     const cart = await this.cartModel.findOne({ investor });
@@ -202,7 +210,9 @@ export class CartService {
     } else if (stock.refType === 'Item') {
       const item = await this.itemService.findById(stock.refId);
       if (!item || item.availableQuantity < stock.quantity)
-        throw new BadRequestException('Item not available in requested quantity');
+        throw new BadRequestException(
+          'Item not available in requested quantity',
+        );
     } else {
       throw new BadRequestException('Invalid refType');
     }
