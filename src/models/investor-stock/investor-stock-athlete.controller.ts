@@ -51,4 +51,13 @@ export class InvestorStockAthleteController {
     async remove(@Param('id') id: string) {
         return this.investorStockService.removeSellingStock(id);
     }
+    
+    @Get('investor/:investorId/athlete/:athleteId/history')
+    async getAthleteStockHistory(
+        @Param('investorId') investorId: string,
+        @Param('athleteId') athleteId: string,
+    ) {
+        return this.investorStockService.getStockHistory(investorId, athleteId, 'Athlete');
+    }
+
 }
