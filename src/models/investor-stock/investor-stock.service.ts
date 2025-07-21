@@ -80,8 +80,10 @@ export class InvestorStockService {
             populate: [
               { path: 'sport', select: 'name logo' },
               { path: 'stockInfo', select: 'priceUsd' },
+              { path: 'rank', select: 'name logo color' },
             ],
-            select: 'name sport stockInfo generalInfo.photo generalInfo.bio',
+            select:
+              'name_en name_ar sport stockInfo rank sportAndAchievements generalInfo.photo generalInfo.bio',
           },
         );
         const priceUsd = (athlete?.stockInfo as any)?.priceUsd ?? 0;
@@ -100,7 +102,7 @@ export class InvestorStockService {
           throw new BadRequestException('Expected item reference is missing.');
         }
 
-        // Fetch item with price
+        // Fetch item with price and photo
         const item = await this.itemService.findById(
           investorStock.item.toString(),
           {
@@ -108,14 +110,27 @@ export class InvestorStockService {
           },
         );
 
+        // Apply base URL transformation to item photo
+        if (item?.photo && !item.photo.startsWith('http')) {
+          const baseUrl = process.env.BASE_URL || '';
+          item.photo = `${baseUrl}${item.photo}`;
+        }
+
+        // Ensure image field is available (alias for photo)
+        const itemWithImage = {
+          ...item,
+          photo: item.photo || null, // Add image field as alias for photo
+        };
+
         const priceUsd = item?.price ?? 0;
         const totalUsd = priceUsd * quantity;
 
         return {
           ...investorStock,
-          item,
+          item: itemWithImage,
           priceUsd,
           totalUsd,
+          image: item.photo || null, // Also return image at top level for easy access
         };
       }
 
@@ -296,6 +311,11 @@ export class InvestorStockService {
       const item = await this.itemService.findById(refId, {
         select: 'price name photo',
       });
+      // Apply base URL transformation to item photo
+      if (item?.photo && !item.photo.startsWith('http')) {
+        const baseUrl = process.env.BASE_URL || '';
+        item.photo = `${baseUrl}${item.photo}`;
+      }
       priceMap[refId] = item?.price ?? 0;
       refData = item;
     }

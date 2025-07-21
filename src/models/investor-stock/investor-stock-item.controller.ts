@@ -4,59 +4,62 @@ import { UpdateInvestorStocksDto } from './dto/update-investor-stock.dto';
 
 @Controller('investor-stock-items')
 export class InvestorStockItemController {
-    constructor(private readonly investorStockService: InvestorStockService) { }
+  constructor(private readonly investorStockService: InvestorStockService) {}
 
-    @Get('investor/:investorId/buying')
-    async findAllBuying(@Param('investorId') investorId: string) {
-        const stocks = await this.investorStockService.findAll(
-            { investor: investorId, stockType: 'buying' },
-            null,
-            'Item',
-        );
+  @Get('investor/:investorId/buying')
+  async findAllBuying(@Param('investorId') investorId: string) {
+    const stocks = await this.investorStockService.findAll(
+      { investor: investorId, stockType: 'buying' },
+      null,
+      'Item',
+    );
 
-        return {
-            length: stocks.length,
-            stocks,
-        };
-    }
+    return {
+      length: stocks.length,
+      stocks,
+    };
+  }
 
-    @Get('investor/:investorId/selling')
-    async findAllSelling(@Param('investorId') investorId: string) {
-        const stocks = await this.investorStockService.findAll(
-            { investor: investorId, stockType: 'selling' },
-            null,
-            'Item',
-        );
+  @Get('investor/:investorId/selling')
+  async findAllSelling(@Param('investorId') investorId: string) {
+    const stocks = await this.investorStockService.findAll(
+      { investor: investorId, stockType: 'selling' },
+      null,
+      'Item',
+    );
 
-        return {
-            length: stocks.length,
-            stocks,
-        };
-    }
+    return {
+      length: stocks.length,
+      stocks,
+    };
+  }
 
-    @Put(':id')
-    async sell(
-        @Param('id') id: string,
-        @Body() updateDto: UpdateInvestorStocksDto,
-    ) {
-        return this.investorStockService.sellInvestorStocks(id, updateDto);
-    }
+  @Put(':id')
+  async sell(
+    @Param('id') id: string,
+    @Body() updateDto: UpdateInvestorStocksDto,
+  ) {
+    return this.investorStockService.sellInvestorStocks(id, updateDto);
+  }
 
-    @Get(':id')
-    async findOne(@Param('id') id: string) {
-        return this.investorStockService.findById(id);
-    }
+  @Get(':id')
+  async findOne(@Param('id') id: string) {
+    return this.investorStockService.findById(id);
+  }
 
-    @Delete(':id')
-    async remove(@Param('id') id: string) {
-        return this.investorStockService.removeSellingStock(id);
-    }
-    @Get('investor/:investorId/item/:itemId/history')
-    async getItemStockHistory(
-        @Param('investorId') investorId: string,
-        @Param('itemId') itemId: string,
-    ) {
-        return this.investorStockService.getStockHistory(investorId, itemId, 'Item');
-    }
-
+  @Delete(':id')
+  async remove(@Param('id') id: string) {
+    return this.investorStockService.removeSellingStock(id);
+  }
+  @Get('investor/:investorId/item/:itemId/history')
+  async getItemStockHistory(
+    @Param('investorId') investorId: string,
+    @Param('itemId') itemId: string,
+  ) {
+    return this.investorStockService.getStockHistory(
+      investorId,
+      itemId,
+      'Item',
+    );
+  }
 }
