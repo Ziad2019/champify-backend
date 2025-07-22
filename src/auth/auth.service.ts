@@ -38,7 +38,7 @@ export class AuthService {
   }
 
   async login(user: IUser) {
-    const userData = await this.userService.findOne(user.email);
+    const userData = await this.userService.findByEmail(user.email);
     const payload = { email: user.email, sub: user._id };
 
     return {
@@ -130,7 +130,7 @@ export class AuthService {
   async verifyOtp(verifyOtpDto: VerifyOtpDto): Promise<User> {
     const { email, otp } = verifyOtpDto;
 
-    const user = await this.userService.findOne(email);
+    const user = await this.userService.findByEmail(email);
     if (user.otpExpiresAt < new Date())
       throw new BadRequestException('OTP has expired.');
     if (!user) throw new BadRequestException('User not found.');
@@ -155,7 +155,7 @@ export class AuthService {
   async setPassword(updatePasswordDto: UpdatePasswordDto): Promise<User> {
     const { email, password } = updatePasswordDto;
 
-    const user = await this.userService.findOne(email);
+    const user = await this.userService.findByEmail(email);
 
     if (!user) {
       throw new BadRequestException('User not found.');
@@ -198,7 +198,7 @@ export class AuthService {
     email: string,
     profileData: CompleteProfileDto,
   ): Promise<User> {
-    const user = await this.userService.findOne(email);
+    const user = await this.userService.findByEmail(email);
 
     if (!user) {
       throw new BadRequestException('User not found.');
@@ -218,7 +218,7 @@ export class AuthService {
   ): Promise<void> {
     const { email } = requestPasswordResetDto;
 
-    const user = await this.userService.findOne(email);
+    const user = await this.userService.findByEmail(email);
 
     if (!user) {
       throw new BadRequestException('Email address not found.');

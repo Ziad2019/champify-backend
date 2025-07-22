@@ -25,8 +25,12 @@ export class UserService {
     return await this.userModel.find();
   }
 
-  async findOne(email: string) {
-    return await this.userModel.findOne({ email });
+  async findOne(id: string) {
+    const user = await this.userModel.findById(id);
+    if (!user) {
+      throw new NotFoundException(`User with ID ${id} not found`);
+    }
+    return user;
   }
 
   async update(id: string, updateUserDto: any): Promise<User | null> {
