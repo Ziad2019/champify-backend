@@ -2,13 +2,13 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document, Schema as MongooseSchema } from 'mongoose';
 import { Exclude } from 'class-transformer';
 import { IsOptional } from 'class-validator';
-import { IProfile } from 'src/shared/interfaces/User.interface';
+import { IProfile } from '../profile/interfaces/profile.interface';
 
 @Schema({ timestamps: true })
 export class User extends Document {
   @Prop({ required: true })
   name: string;
-
+  
   @Prop()
   email: string;
 
@@ -64,6 +64,10 @@ export class User extends Document {
 
   @Prop([{ type: MongooseSchema.Types.ObjectId, ref: 'Country' }])
   countries?: MongooseSchema.Types.ObjectId[];
+
+  @Prop()
+  bio?: string;
+
 }
 export type UserDocument = User & Document;
 

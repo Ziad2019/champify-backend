@@ -6,7 +6,7 @@ import {
   MinLength,
   MaxLength,
 } from 'class-validator';
-import { UserType } from 'src/shared/interfaces/User.interface';
+import { UserType } from 'src/models/user/interfaces/user.interface';
 
 export class RegisterUserDto {
   @IsNotEmpty()

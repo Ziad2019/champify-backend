@@ -3,8 +3,8 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { User } from './user.schema';
 import { CreateUserDto } from './dto/create-user.dto';
-import { IUser } from 'src/shared/interfaces/User.interface';
 import { InvestorService } from '../investor/investor.service';
+import { IUser } from './interfaces/user.interface';
 
 @Injectable()
 export class UserService {

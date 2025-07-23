@@ -12,7 +12,7 @@ import { CompleteProfileDto } from './dto/complete-profile.dto';
 import { User } from '../models/user/user.schema';
 import { RequestPasswordResetDto } from './dto/request-password-reset.dto';
 import { VerifyOtpResetPasswordDto } from './dto/verify-otp-reset-password.dto';
-import { IUser } from 'src/shared/interfaces/User.interface';
+import { IUser } from 'src/models/user/interfaces/user.interface';
 import { UserService } from 'src/models/user/user.service';
 import { CreateUserDto } from 'src/models/user/dto/create-user.dto';
 import { EmailService } from 'src/shared/email/email.service';

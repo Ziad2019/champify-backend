@@ -17,6 +17,7 @@ import { InvestorModule } from './models/investor/investor.module';
 import { StockModule } from './models/stock/stock.module';
 import { InvestorStockModule } from './models/investor-stock/investor-stock.module';
 import { I18nConfigModule } from './i18n/i18n.module';
+import { ProfileModule } from './models/profile/profile.module';
 
 @Module({
   imports: [
@@ -44,6 +45,7 @@ import { I18nConfigModule } from './i18n/i18n.module';
     StockModule,
     InvestorStockModule,
     I18nConfigModule,
+    ProfileModule,
   ],
   controllers: [AppController],
   providers: [AppService],
