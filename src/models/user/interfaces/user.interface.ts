@@ -1,4 +1,5 @@
 import { Types } from 'mongoose';
+import { IProfile } from 'src/models/profile/interfaces/profile.interface';
 export interface IUser {
   _id?: Types.ObjectId;
   name: string;
@@ -19,14 +20,10 @@ export interface IUser {
   updatedAt?: Date;
   sports?: Types.ObjectId[]; // Array of references to Sport collection
   countries?: Types.ObjectId[]; // Array of references to Country collection
+  bio?: string;
 }
 
-export interface IProfile {
-  favorite_sports: Array<any>;
-  favorite_countries: Array<any>;
-  invested_before: boolean;
-  invested_in?: string;
-}
+
 
 export enum UserType {
   INVESTOR = 'investor',
