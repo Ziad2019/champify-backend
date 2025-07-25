@@ -159,10 +159,13 @@ export class InvestorStockService {
       .populate([
         {
           path: 'athlete',
-          select: 'name sport stockInfo generalInfo.photo generalInfo.bio',
+          select:
+            'name_en name_ar category sport stockInfo rank sportAndAchievements generalInfo.photo generalInfo.bio',
           populate: [
             { path: 'sport', select: 'name logo' },
             { path: 'stockInfo', select: 'priceUsd' },
+            { path: 'rank', select: 'name logo color' },
+            { path: 'category', select: 'name' },
           ],
         },
         {
