@@ -16,12 +16,16 @@ export class ItemService {
     return await this.itemModel.find({ athlete: athleteId });
   }
 
-  async findById(id: string) {
-    const sigItem = await this.itemModel.findById(id).lean();
-    if (!sigItem) {
-      throw new NotFoundException('No item exist with this id...');
+  async findById(id: string, options?: { select?: any }) {
+    let query = this.itemModel.findById(id);
+
+    if (options?.select) {
+      query = query.select(options.select);
     }
-    return sigItem;
+
+    const item = await query.lean();
+    if (!item) throw new NotFoundException('No item exist with this id...');
+    return item;
   }
 
   async handleAthleteItems(items: any, athleteId: string) {
@@ -36,4 +40,8 @@ export class ItemService {
 
     return Promise.all(createdItems);
   }
+  async updateOne(id: string, update: any) {
+    return this.itemModel.findByIdAndUpdate(id, update);
+  }
+
 }

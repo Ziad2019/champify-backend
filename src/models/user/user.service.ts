@@ -3,8 +3,8 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { User } from './user.schema';
 import { CreateUserDto } from './dto/create-user.dto';
-import { IUser } from 'src/shared/interfaces/User.interface';
 import { InvestorService } from '../investor/investor.service';
+import { IUser } from './interfaces/user.interface';
 
 @Injectable()
 export class UserService {
@@ -25,8 +25,12 @@ export class UserService {
     return await this.userModel.find();
   }
 
-  async findOne(email: string) {
-    return await this.userModel.findOne({ email });
+  async findOne(id: string) {
+    const user = await this.userModel.findById(id);
+    if (!user) {
+      throw new NotFoundException(`User with ID ${id} not found`);
+    }
+    return user;
   }
 
   async update(id: string, updateUserDto: any): Promise<User | null> {

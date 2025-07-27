@@ -11,8 +11,8 @@ import {
   IsMongoId,
   IsArray,
 } from 'class-validator';
-import { IProfile } from 'src/shared/interfaces/User.interface';
-import { UserType } from 'src/shared/interfaces/User.interface';
+import { IProfile } from 'src/models/profile/interfaces/profile.interface';
+import { UserType } from '../interfaces/user.interface';
 
 export class CreateUserDto {
   @IsString()
