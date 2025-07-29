@@ -1,43 +1,31 @@
-/**
- * This is not a production server yet!
- * This is only a minimal backend to get started.
- */
-
-import { ClassSerializerInterceptor, Logger } from '@nestjs/common';
-import { NestFactory, Reflector } from '@nestjs/core';
+import { NestFactory } from '@nestjs/core';
+import { AppModule } from './app.module';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { ValidationPipe } from '@nestjs/common';
-import { AppModule } from './app/app.module';
-import { useContainer } from 'class-validator';
-import { CorsOptions } from '@nestjs/common/interfaces/external/cors-options.interface';
-
+import { join } from 'path';
+import { GlobalExceptionFilter } from './shared/exceptions/global-exception.filter';
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-  const globalPrefix = 'api';
-  app.setGlobalPrefix(globalPrefix);
-  const port = process.env.PORT || 3000;
-
-  // Configure class-validator to use NestJS's DI container
-  useContainer(app.select(AppModule), { fallbackOnErrors: true });
-
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
   app.useGlobalPipes(
     new ValidationPipe({
-      whitelist: true, // Strip properties that do not have decorators
-      forbidNonWhitelisted: true, // Throw an error if non-whitelisted properties are present
-      transform: true, // Transform payloads to be objects typed according to their DTO classes
-    })
+      transform: true,
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      forbidUnknownValues: true,
+      transformOptions: { enableImplicitConversion: true },
+    }),
   );
-  // const corsOptions: CorsOptions = {
-  //   origin: 'http://localhost:4200', // Your frontend URL
-  //   methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
-  // };
+  app.useStaticAssets(join(__dirname, '..', 'uploads'), {
+    prefix: '/api/uploads',
+  });
 
-  app.enableCors();
-  // app.enableCors();
-  // app.useGlobalInterceptors(new ClassSerializerInterceptor(app.get(Reflector)));
-  await app.listen(port, '0.0.0.0');
-  Logger.log(
-    `🚀 Application is running on: http://localhost:${port}/${globalPrefix}`
-  );
+  app.useGlobalFilters(new GlobalExceptionFilter());
+
+  app.enableCors({
+    origin: '*',
+    credentials: true,
+  });
+  app.setGlobalPrefix('api');
+  await app.listen(process.env.PORT);
 }
-
 bootstrap();

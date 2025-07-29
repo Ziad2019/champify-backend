@@ -1,0 +1,28 @@
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import { Document } from 'mongoose';
+
+@Schema({ timestamps: true })
+export class Country extends Document {
+  @Prop()
+  name: string;
+
+  @Prop()
+  flag: string;
+}
+
+export const CountrySchema = SchemaFactory.createForClass(Country);
+
+const setCountryFlag = (doc: Country) => {
+  const baseUrl = process.env.BASE_URL || '';
+
+  const addBaseUrl = (url: string) =>
+    url && !url.startsWith('http') ? `${baseUrl}${url}` : url;
+
+  if (doc.flag) {
+    doc.flag = addBaseUrl(doc.flag);
+  }
+};
+
+// Add the hooks for image URLs
+CountrySchema.post<Country>('init', setCountryFlag);
+CountrySchema.post<Country>('save', setCountryFlag);
