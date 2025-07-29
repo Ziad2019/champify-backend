@@ -6,7 +6,7 @@ on:
       - main
       - develop
 env:
-  IMAGE_NAME: ${{ secrets.HARBOR_DOMAIN }}/chamify-backend
+  IMAGE_NAME: ${{ secrets.HARBOR_DOMAIN }}/chamify/chamify-backend
 
 jobs:
   njsscan:
@@ -107,7 +107,7 @@ jobs:
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: |
             echo "Logging into Docker Hub..."
-            echo "${{ secrets.DOCKERHUB_PASSWORD }}" | docker login -u "${{ secrets.DOCKERHUB_USERNAME }}" --password-stdin
+            echo "${{ secrets.DOCKERHUB_PASSWORD }}" | docker login "${{ secrets.HARBOR_DOMAIN }}" -u "${{ secrets.DOCKERHUB_USERNAME }}" --password-stdin
             
             echo "Stopping existing container..."
             docker stop champify-nestjs-1
