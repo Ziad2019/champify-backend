@@ -6,7 +6,7 @@ on:
       - main
       - develop
 env:
-  IMAGE_NAME: ${{ secrets.HARBOR_DOMAIN }}/chamify/chamify-backend
+  IMAGE_NAME: ${{ secrets.HARBOR_DOMAIN }}/champify/chamify-backend
 
 jobs:
   njsscan:
