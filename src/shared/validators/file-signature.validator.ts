@@ -20,7 +20,8 @@ export class FileSignatureValidator extends FileValidator {
 
       const isMatch = fileSignatures.includes(file.mimetype); // Compare MIME types
       return isMatch;
-    } catch (err) {
+    } catch (err: any) {
+      console.log('FileSignatureValidator - isValid error:', err);
       return false;
     }
   }

@@ -15,8 +15,23 @@ export class CountryService {
     return await this.countryModel.create(createCountryDto);
   }
 
-  async findAll(): Promise<Country[]> {
-    return await this.countryModel.find();
+  async findAll(query?: any): Promise<any> {
+    const page = Number(query?.page) || 1;
+    const limit = Number(query?.limit) || 10;
+    const sort = query?.sort
+      ? String(query.sort).split(',').join(' ')
+      : '-createdAt';
+
+    const result: any = await (this.countryModel as any).paginate(
+      {},
+      {
+        page,
+        limit,
+        sort,
+        lean: false,
+      },
+    );
+    return result;
   }
 
   async findOne(id: string): Promise<Country> {
@@ -25,6 +40,10 @@ export class CountryService {
       throw new NotFoundException(`Country with id ${id} not found`);
     }
     return country;
+  }
+
+  async findAllRaw(): Promise<Country[]> {
+    return this.countryModel.find().lean();
   }
 
   async update(

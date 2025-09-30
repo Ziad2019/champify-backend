@@ -10,9 +10,11 @@ import {
   Query,
 } from '@nestjs/common';
 import { CartService } from './cart.service';
+import { ApiTags } from '@nestjs/swagger';
 import { CreateCartDto } from './dto/create-cart.dto';
 import { UpdateCartDto } from './dto/update-cart.dto';
 
+@ApiTags('Carts')
 @Controller('carts')
 export class CartController {
   constructor(private readonly cartService: CartService) {}

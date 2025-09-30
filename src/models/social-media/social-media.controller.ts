@@ -8,6 +8,7 @@ import {
   Put,
   UseInterceptors,
   UploadedFiles,
+  Query,
 } from '@nestjs/common';
 import { SocialMediaService } from './social-media.service';
 import { CreateSocialMediaDto } from './dtos/create-social-media.dto';
@@ -15,7 +16,9 @@ import { UpdateSocialMediaDto } from './dtos/update-social-media.dto';
 import { SocialMedia } from './social-media.schema';
 import { createGenericFilesInterceptor } from 'src/shared/interceptors/file.interceptor';
 import { processUploadedFiles } from 'src/shared/utils/process-files';
+import { ApiTags } from '@nestjs/swagger';
 
+@ApiTags('Social Media')
 @Controller('social-media')
 export class SocialMediaController {
   constructor(private readonly socialMediaService: SocialMediaService) {}
@@ -31,8 +34,8 @@ export class SocialMediaController {
   }
 
   @Get()
-  async findAll(): Promise<SocialMedia[]> {
-    return await this.socialMediaService.findAll();
+  async findAll(@Query() query: any) {
+    return await this.socialMediaService.findAll(query);
   }
 
   @Get(':id')

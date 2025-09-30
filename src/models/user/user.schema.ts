@@ -8,7 +8,7 @@ import { IProfile } from '../profile/interfaces/profile.interface';
 export class User extends Document {
   @Prop({ required: true })
   name: string;
-  
+
   @Prop()
   email: string;
 
@@ -67,7 +67,6 @@ export class User extends Document {
 
   @Prop()
   bio?: string;
-
 }
 export type UserDocument = User & Document;
 

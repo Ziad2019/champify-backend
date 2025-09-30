@@ -16,8 +16,23 @@ export class CategoryService {
     return createdCategory;
   }
 
-  async findAll(): Promise<Category[]> {
-    return await this.categoryModel.find();
+  async findAll(query?: any): Promise<any> {
+    const page = Number(query?.page) || 1;
+    const limit = Number(query?.limit) || 10;
+    const sort = query?.sort
+      ? String(query.sort).split(',').join(' ')
+      : '-createdAt';
+
+    const result: any = await (this.categoryModel as any).paginate(
+      {},
+      {
+        page,
+        limit,
+        sort,
+        lean: false,
+      },
+    );
+    return result;
   }
 
   async findOne(id: string): Promise<Category> {

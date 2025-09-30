@@ -9,9 +9,11 @@ import {
 } from '@nestjs/common';
 import { ItemService } from './item.service';
 import { CreateItemDto } from './dtos/create-item.dto';
+import { ApiTags } from '@nestjs/swagger';
 import { createGenericFilesInterceptor } from 'src/shared/interceptors/file.interceptor';
 import { processUploadedFiles } from 'src/shared/utils/process-files';
 
+@ApiTags('Items')
 @Controller('items')
 export class ItemController {
   constructor(private readonly itemService: ItemService) {}

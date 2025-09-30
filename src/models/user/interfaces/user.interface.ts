@@ -23,8 +23,6 @@ export interface IUser {
   bio?: string;
 }
 
-
-
 export enum UserType {
   INVESTOR = 'investor',
   ADMIN = 'admin',

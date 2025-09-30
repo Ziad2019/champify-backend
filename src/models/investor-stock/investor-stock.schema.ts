@@ -6,14 +6,18 @@ import { TimeUtils } from 'src/shared/utils/time.utils';
   toJSON: {
     virtuals: true,
     transform: (doc, ret) => {
-      delete ret.id;
+      delete (ret as any).id;
       return ret;
     },
   },
   toObject: { virtuals: true },
 })
 export class InvestorStock extends Document {
-  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'Investor', required: true })
+  @Prop({
+    type: MongooseSchema.Types.ObjectId,
+    ref: 'Investor',
+    required: true,
+  })
   investor: MongooseSchema.Types.ObjectId;
 
   @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'Athlete' })

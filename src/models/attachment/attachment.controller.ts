@@ -12,7 +12,9 @@ import { AttachmentService } from './attachment.service';
 import { createGenericFilesInterceptor } from 'src/shared/interceptors/file.interceptor';
 import { processUploadedFiles } from 'src/shared/utils/process-files';
 import { UpdateAttachmentDto } from './dtos/update-attachment.dto';
+import { ApiTags } from '@nestjs/swagger';
 
+@ApiTags('Attachments')
 @Controller('attachments')
 export class AttachmentController {
   constructor(private readonly attachmentService: AttachmentService) {}

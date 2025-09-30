@@ -6,7 +6,15 @@ import {
   Req,
   Request,
   UseGuards,
+  ForbiddenException,
 } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiBody,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { AuthService } from './auth.service';
 import { LocalAuthGuard } from './guards/local-auth.guard';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
@@ -21,19 +29,92 @@ import { VerifyOtpResetPasswordDto } from './dto/verify-otp-reset-password.dto';
 import { GoogleAuthGuard } from './guards/google-auth.guard';
 import { CreateUserDto } from 'src/models/user/dto/create-user.dto';
 
+@ApiTags('Auth')
 @Controller('auth')
 export class AuthController {
   constructor(private authService: AuthService) {}
 
   @UseGuards(LocalAuthGuard)
   @Post('login')
+  @ApiOperation({ summary: 'User login with email and password' })
+  @ApiBody({
+    schema: {
+      properties: {
+        email: { type: 'string', example: 'user@example.com' },
+        password: { type: 'string', example: 'StrongPass123' },
+      },
+    },
+  })
+  @ApiOkResponse({ description: 'JWT token and user info' })
   async login(@Body() req) {
     return this.authService.login(req);
   }
 
+  // Admin email/password login (allows only users with type === 'admin')
+  @UseGuards(LocalAuthGuard)
+  @Post('admin/login')
+  @ApiOperation({ summary: 'Admin login with email and password' })
+  @ApiBody({
+    schema: {
+      properties: {
+        email: { type: 'string', example: 'admin@example.com' },
+        password: { type: 'string', example: 'StrongPass123' },
+      },
+    },
+  })
+  @ApiOkResponse({ description: 'JWT token and admin user info' })
+  async adminLogin(@Request() req: any) {
+    const user = req.user;
+    if (!user || user.type !== 'admin') {
+      throw new ForbiddenException('Admin access only');
+    }
+    return this.authService.login(user);
+  }
+
   @Post('signup')
+  @ApiOperation({ summary: 'Create user (investor or admin)' })
+  @ApiBody({
+    schema: {
+      properties: {
+        name: { type: 'string', example: 'John Doe' },
+        email: { type: 'string', example: 'john@example.com' },
+        password: { type: 'string', example: 'StrongPass123' },
+        type: {
+          type: 'string',
+          enum: ['investor', 'admin'],
+          example: 'investor',
+        },
+      },
+      required: ['name', 'email', 'password', 'type'],
+    },
+  })
   async signup(@Body() req: CreateUserDto) {
     return this.authService.signup(req);
+  }
+
+  // Create admin (email + password)
+  @Post('admin/create')
+  @ApiOperation({ summary: 'Create an admin user (email and password)' })
+  @ApiBody({
+    schema: {
+      properties: {
+        name: { type: 'string', example: 'Admin' },
+        email: { type: 'string', example: 'admin@example.com' },
+        password: { type: 'string', example: 'StrongPass123' },
+      },
+      required: ['name', 'email', 'password'],
+    },
+  })
+  async createAdmin(
+    @Body() body: { name: string; email: string; password: string },
+  ) {
+    return this.authService.signup({
+      name: body.name,
+      email: body.email,
+      password: body.password,
+      type: 'admin' as any,
+      isActive: true,
+    } as any);
   }
 
   // Registration endpoint
@@ -61,6 +142,8 @@ export class AuthController {
   }
 
   @Post('complete-profile')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Complete user profile (JWT required)' })
   @UseGuards(JwtAuthGuard)
   async completeProfile(
     @Request() req,
@@ -102,14 +185,17 @@ export class AuthController {
   // Initiate Google OAuth2 login flow
   @Get('google')
   @UseGuards(GoogleAuthGuard)
-  async googleAuth(@Req() req) {
+  async googleAuth(@Req() req: any) {
+    console.log('====================================');
+    console.log(req.user);
+    console.log('====================================');
     // Initiates the Google OAuth2 login flow
   }
 
   // Handle the Google OAuth2 callback
   @Get('google/redirect')
   @UseGuards(GoogleAuthGuard)
-  async googleAuthRedirect(@Req() req) {
+  async googleAuthRedirect(@Req() req: any) {
     console.log('====================================');
     console.log(req.user);
     console.log('====================================');

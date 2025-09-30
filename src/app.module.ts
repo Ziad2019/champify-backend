@@ -10,7 +10,7 @@ import { AttachmentModule } from './models/attachment/attachment.module';
 import { AthleteModule } from './models/athlete/athlete.module';
 import { ItemModule } from './models/item/item.module';
 import { AppService } from './app.service';
-import { RankModule } from './models/rank/rank.module';
+import { RankModule } from './models/ranks/rank.module';
 import { CategoryModule } from './models/category/category.module';
 import { CartModule } from './models/cart/cart.module';
 import { InvestorModule } from './models/investor/investor.module';
@@ -18,6 +18,9 @@ import { StockModule } from './models/stock/stock.module';
 import { InvestorStockModule } from './models/investor-stock/investor-stock.module';
 import { I18nConfigModule } from './i18n/i18n.module';
 import { ProfileModule } from './models/profile/profile.module';
+import { SponsorModule } from './models/sponsors/sponsor.module';
+import { SportRanksModule } from './models/sport-ranks/sport-ranks.module';
+import { TitleModule } from './models/titles/title.module';
 
 @Module({
   imports: [
@@ -30,7 +33,7 @@ import { ProfileModule } from './models/profile/profile.module';
     ConfigModule.forRoot({
       isGlobal: true,
     }),
-    MongooseModule.forRoot(process.env.MONGO_URI!),
+    MongooseModule.forRoot(process.env.MONGO_URI),
     AthleteModule,
     AttachmentModule,
     AuthModule,
@@ -39,6 +42,7 @@ import { ProfileModule } from './models/profile/profile.module';
     ItemModule,
     UserModule,
     RankModule,
+    SportRanksModule,
     CategoryModule,
     CartModule,
     InvestorModule,
@@ -46,6 +50,8 @@ import { ProfileModule } from './models/profile/profile.module';
     InvestorStockModule,
     I18nConfigModule,
     ProfileModule,
+    SponsorModule,
+    TitleModule,
   ],
   controllers: [AppController],
   providers: [AppService],

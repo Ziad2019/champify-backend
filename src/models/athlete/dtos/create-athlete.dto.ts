@@ -10,10 +10,26 @@ import {
 } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 import { PartialType } from '@nestjs/mapped-types';
-import { CreateItemDto } from 'src/models/item/dtos/create-item.dto';
+// import { CreateItemDto } from 'src/models/item/dtos/create-item.dto';
 import { CreateStockDto } from 'src/models/stock/dto/create-stock.dto';
 
 class GeneralInfoDto {
+  @IsOptional()
+  @IsString()
+  club_name_en?: string;
+
+  @IsOptional()
+  @IsString()
+  club_name_ar?: string;
+
+  @IsOptional()
+  @IsNumber()
+  @Transform(({ value }) =>
+    Array.isArray(value) ? Number(value[0]) : Number(value),
+  )
+  // age derived from dateOfBirth; not accepted from user
+  age?: number;
+
   @IsOptional()
   @IsNumber()
   height?: number;
@@ -21,106 +37,69 @@ class GeneralInfoDto {
   @IsOptional()
   @IsNumber()
   weight?: number;
-
-  @IsOptional()
-  @IsString()
-  resident?: string;
-
-  @IsOptional()
-  @IsString()
-  bio?: string;
-
-  @IsOptional()
-  @IsNumber()
-  experience?: number;
-
-  @IsOptional()
-  @IsString()
-  photo?: string;
 }
 
-class TitlesHistoryDto {
+class TitleHistoryDto {
+  @IsMongoId()
   @IsOptional()
-  @IsNumber()
-  @Transform(({ value }) => {
-    if (Array.isArray(value)) return Number(value[0]);
-    return Number(value);
-  })
-  count: number;
+  title_id?: string;
 
   @IsOptional()
-  @IsString()
-  logo: string;
+  @IsNumber()
+  @Transform(({ value }) =>
+    Array.isArray(value) ? Number(value[0]) : Number(value),
+  )
+  count?: number;
 }
 
 class SportAndAchievementsDto {
   @IsOptional()
   @IsNumber()
-  atpItfRanking?: number;
+  @Transform(({ value }) =>
+    Array.isArray(value) ? Number(value[0]) : Number(value),
+  )
+  national_ranking?: number;
 
   @IsOptional()
   @IsNumber()
-  nationalRanking?: number;
+  @Transform(({ value }) =>
+    Array.isArray(value) ? Number(value[0]) : Number(value),
+  )
+  prize_money?: number;
 
   @IsOptional()
   @IsNumber()
-  prizeMoney?: number;
+  @Transform(({ value }) =>
+    Array.isArray(value) ? Number(value[0]) : Number(value),
+  )
+  number_of_titles?: number;
 
   @IsOptional()
   @IsNumber()
-  wins: number;
+  @Transform(({ value }) =>
+    Array.isArray(value) ? Number(value[0]) : Number(value),
+  )
+  wins?: number;
 
   @IsOptional()
   @IsNumber()
-  losses: number;
-
-  @IsOptional()
-  @IsString()
-  club?: string;
+  @Transform(({ value }) =>
+    Array.isArray(value) ? Number(value[0]) : Number(value),
+  )
+  loses?: number;
 }
 
-class SponsorDto {
-  @IsOptional()
-  @IsString()
-  name?: string;
+// rankings removed
 
-  @IsOptional()
-  @IsString()
-  logo?: string;
-}
+// class SponsorDto {
+//   @IsOptional()
+//   @IsString()
+//   name?: string;
 
-class CharitableDto {
-  @IsOptional()
-  @IsString()
-  name?: string;
-
-  @IsOptional()
-  @IsString()
-  link?: string;
-}
-
-class CampaignDto {
-  @IsOptional()
-  @IsNumber()
-  @Transform(({ value }) => Number(value))
-  fund?: number;
-
-  @IsOptional()
-  @IsString()
-  goal: string;
-
-  @IsOptional()
-  @IsString()
-  brief?: string;
-
-  @IsOptional()
-  @IsString()
-  photo?: string;
-
-  @IsOptional()
-  @IsString()
-  video?: string;
-}
+//   @IsOptional()
+//   @IsString()
+//   logo?: string;
+// }
 
 class BankDto {
   @IsString()
@@ -130,15 +109,18 @@ class BankDto {
   accountNumber: number;
 }
 
-class SocialMediaDto {
+class SocialMediaFollowerDto {
   @IsMongoId()
-  media: string;
+  social_media_id: string;
 
   @IsNumber()
-  followers: number;
+  @Transform(({ value }) =>
+    Array.isArray(value) ? Number(value[0]) : Number(value),
+  )
+  count: number;
 }
 
-class ItemDto extends PartialType(CreateItemDto) {}
+// class ItemDto extends PartialType(CreateItemDto) {}
 
 class StockInfoDto extends PartialType(CreateStockDto) {}
 
@@ -154,19 +136,49 @@ export class CreateAthleteDto {
   name_ar?: string;
 
   @IsOptional()
+  @IsString()
+  image?: string;
+
+  @IsOptional()
+  @IsString()
+  bio_en?: string;
+
+  @IsOptional()
+  @IsString()
+  bio_ar?: string;
+
+  @IsOptional()
+  @IsNumber()
+  @Transform(({ value }) =>
+    Array.isArray(value) ? Number(value[0]) : Number(value),
+  )
+  price?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Transform(({ value }) =>
+    Array.isArray(value) ? Number(value[0]) : Number(value),
+  )
+  marketing_rights?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Transform(({ value }) =>
+    Array.isArray(value) ? Number(value[0]) : Number(value),
+  )
+  return_revenue?: number;
+
+  @IsOptional()
   @IsMongoId()
   country?: string;
 
   @IsOptional()
   @IsMongoId()
-  category: string;
-
-  @IsOptional()
-  @IsMongoId()
-  rank?: string;
+  rank?: string; // still named rank in API, represents League
 
   @IsOptional()
   @IsDate()
+  @Transform(({ value }) => (value ? new Date(value) : value))
   dateOfBirth: Date;
 
   @IsOptional()
@@ -176,34 +188,37 @@ export class CreateAthleteDto {
   @IsOptional()
   @ValidateNested()
   @Type(() => GeneralInfoDto)
-  generalInfo?: GeneralInfoDto;
+  general_info?: GeneralInfoDto;
 
   @IsOptional()
   @ValidateNested()
   @Type(() => SportAndAchievementsDto)
-  sportAndAchievements?: SportAndAchievementsDto;
+  @Transform(({ value }) => {
+    if (typeof value === 'string') {
+      try {
+        return JSON.parse(value);
+      } catch {
+        return value;
+      }
+    }
+    return value;
+  })
+  sports_and_achievements?: SportAndAchievementsDto;
+
+  @IsOptional()
+  @IsArray()
+  @IsMongoId({ each: true })
+  sponsors?: string[];
 
   @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })
-  @Type(() => SponsorDto)
-  sponsors?: SponsorDto[];
+  @Type(() => SocialMediaFollowerDto)
+  social_media_followers?: SocialMediaFollowerDto[];
 
-  @IsOptional()
-  @IsArray()
-  @ValidateNested({ each: true })
-  @Type(() => SocialMediaDto)
-  socialMedia?: SocialMediaDto[];
+  // articles removed
 
-  @IsOptional()
-  @IsArray()
-  @IsString({ each: true })
-  articles?: string[];
-
-  @IsOptional()
-  @ValidateNested()
-  @Type(() => CharitableDto)
-  charitable?: CharitableDto;
+  // charitable removed
 
   @IsOptional()
   @ValidateNested({ each: true })
@@ -212,14 +227,10 @@ export class CreateAthleteDto {
 
   @IsOptional()
   @IsArray()
-  @ValidateNested({ each: true })
-  @Type(() => ItemDto)
-  signatureItems?: ItemDto[];
+  @IsMongoId({ each: true })
+  signature_items?: string[];
 
-  @IsOptional()
-  @ValidateNested({ each: true })
-  @Type(() => CampaignDto)
-  campaign?: CampaignDto;
+  // campaign removed
 
   @IsOptional()
   @ValidateNested({ each: true })
@@ -229,6 +240,46 @@ export class CreateAthleteDto {
   @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })
-  @Type(() => TitlesHistoryDto)
-  titlesHistory: TitlesHistoryDto[];
+  @Type(() => TitleHistoryDto)
+  titles_history: TitleHistoryDto[];
+
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => LiveCampaignDto)
+  live_campaign?: LiveCampaignDto[];
+}
+
+class LiveCampaignDto {
+  @IsOptional()
+  @IsString()
+  video?: string;
+
+  @IsOptional()
+  @IsNumber()
+  @Transform(({ value }) =>
+    Array.isArray(value) ? Number(value[0]) : Number(value),
+  )
+  fund_goal?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Transform(({ value }) =>
+    Array.isArray(value) ? Number(value[0]) : Number(value),
+  )
+  investors_count?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Transform(({ value }) =>
+    Array.isArray(value) ? Number(value[0]) : Number(value),
+  )
+  cards_count?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Transform(({ value }) =>
+    Array.isArray(value) ? Number(value[0]) : Number(value),
+  )
+  campaign_goal?: number;
 }

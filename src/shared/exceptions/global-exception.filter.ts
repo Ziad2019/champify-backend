@@ -7,7 +7,6 @@ import {
   Logger,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
-import { TimeUtils } from '../utils/time.utils';
 
 @Catch()
 export class GlobalExceptionFilter implements ExceptionFilter {

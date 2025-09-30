@@ -1,12 +1,12 @@
 export class APIFeatures {
-  paginationResults: any;
+  pagination: any;
   constructor(
     public mongooseQuery: any,
     public query: any,
   ) {
     this.mongooseQuery = mongooseQuery;
     this.query = query;
-    this.paginationResults = {};
+    this.pagination = {};
   }
 
   filter() {
@@ -33,7 +33,7 @@ export class APIFeatures {
     const skip = (page - 1) * limit;
 
     this.mongooseQuery = this.mongooseQuery.skip(skip).limit(limit);
-    this.paginationResults = {
+    this.pagination = {
       currentPage: page,
       limit,
       numberOfPages: Math.ceil(countDocuments / limit),

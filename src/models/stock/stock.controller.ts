@@ -1,7 +1,9 @@
 import { Controller, Get, Body, Param, Put } from '@nestjs/common';
 import { StockService } from './stock.service';
+import { ApiTags } from '@nestjs/swagger';
 import { UpdateStockDto } from './dto/update-stock.dto';
 
+@ApiTags('Stocks')
 @Controller('stocks')
 export class StockController {
   constructor(private readonly StockService: StockService) {}

@@ -45,6 +45,7 @@ export class AuthService {
       user_id: userData._id,
       token: this.jwtService.sign(payload),
       email: user.email,
+      type: userData?.type,
     };
   }
 

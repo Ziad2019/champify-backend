@@ -15,8 +15,23 @@ export class SocialMediaService {
     return await this.socialMediaModel.create(createDto);
   }
 
-  async findAll(): Promise<SocialMedia[]> {
-    return await this.socialMediaModel.find();
+  async findAll(query?: any): Promise<any> {
+    const page = Number(query?.page) || 1;
+    const limit = Number(query?.limit) || 10;
+    const sort = query?.sort
+      ? String(query.sort).split(',').join(' ')
+      : '-createdAt';
+
+    const result: any = await (this.socialMediaModel as any).paginate(
+      {},
+      {
+        page,
+        limit,
+        sort,
+        lean: false,
+      },
+    );
+    return result;
   }
 
   async findOne(id: string): Promise<SocialMedia> {

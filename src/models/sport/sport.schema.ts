@@ -1,12 +1,19 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document } from 'mongoose';
+import { Document, Schema as MongooseSchema } from 'mongoose';
+import * as mongoosePaginate from 'mongoose-paginate-v2';
 
 @Schema({ timestamps: true })
 export class Sport extends Document {
-  @Prop()
-  name: string;
+  @Prop([{ type: MongooseSchema.Types.ObjectId, ref: 'SportRanks' }])
+  ranks: MongooseSchema.Types.ObjectId[];
 
-  @Prop()
+  @Prop({ type: Object, required: true, i18n: true })
+  name_en: string;
+
+  @Prop({ type: Object, required: true, i18n: true })
+  name_ar: string;
+
+  @Prop({ required: true })
   logo: string;
 }
 
@@ -25,3 +32,6 @@ const setSportLogo = (doc: Sport) => {
 // Add the hooks for image URLs
 SportSchema.post<Sport>('init', setSportLogo);
 SportSchema.post<Sport>('save', setSportLogo);
+
+// Enable pagination
+SportSchema.plugin(mongoosePaginate as any);

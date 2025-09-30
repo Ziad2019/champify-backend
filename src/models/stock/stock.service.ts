@@ -19,7 +19,6 @@ export class StockService {
     return athleteStock;
   }
 
-
   async updateOne(athlete: string, updateStockDto: any) {
     return await this.stockModel.findOneAndUpdate({ athlete }, updateStockDto, {
       new: true,

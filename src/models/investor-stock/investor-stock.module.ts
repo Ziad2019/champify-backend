@@ -18,9 +18,13 @@ import { InvestorStockItemController } from './investor-stock-item.controller';
     forwardRef(() => CartModule),
     StockModule,
     AthleteModule,
-    ItemModule
+    ItemModule,
   ],
-  controllers: [InvestorStockAthleteController, InvestorStockItemController, MarketplaceController],
+  controllers: [
+    InvestorStockAthleteController,
+    InvestorStockItemController,
+    MarketplaceController,
+  ],
   providers: [InvestorStockService],
   exports: [InvestorStockService], // Make sure to export the service
 })

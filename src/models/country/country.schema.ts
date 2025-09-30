@@ -1,10 +1,14 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
+import * as mongoosePaginate from 'mongoose-paginate-v2';
 
 @Schema({ timestamps: true })
 export class Country extends Document {
-  @Prop()
-  name: string;
+  @Prop({ type: Object, required: true, i18n: true })
+  name_en: string;
+
+  @Prop({ type: Object, required: true, i18n: true })
+  name_ar: string;
 
   @Prop()
   flag: string;
@@ -26,3 +30,6 @@ const setCountryFlag = (doc: Country) => {
 // Add the hooks for image URLs
 CountrySchema.post<Country>('init', setCountryFlag);
 CountrySchema.post<Country>('save', setCountryFlag);
+
+// Enable pagination
+CountrySchema.plugin(mongoosePaginate as any);

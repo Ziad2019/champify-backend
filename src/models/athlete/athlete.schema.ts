@@ -1,21 +1,37 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import mongoose, { Document, Schema as MongooseSchema } from 'mongoose';
+import { Document, Schema as MongooseSchema } from 'mongoose';
 import { TimeUtils } from 'src/shared/utils/time.utils';
 import * as mongooseI18n from 'mongoose-i18n-localize';
+import * as mongoosePaginate from 'mongoose-paginate-v2';
 
 @Schema({
   timestamps: true,
   toJSON: {
     virtuals: true,
     transform: (doc, ret) => {
-      delete ret.id;
+      delete (ret as any).id;
       return ret;
     },
   },
 })
 export class Athlete extends Document {
-  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'Sport' })
-  sport: MongooseSchema.Types.ObjectId;
+  @Prop({
+    type: {
+      id: { type: MongooseSchema.Types.ObjectId, ref: 'Sport' },
+      ranks: [
+        {
+          id: { type: MongooseSchema.Types.ObjectId, ref: 'SportRanks' },
+          value: Number,
+          _id: false,
+        },
+      ],
+    },
+    _id: false,
+  })
+  sport: {
+    id?: MongooseSchema.Types.ObjectId;
+    ranks?: { id: MongooseSchema.Types.ObjectId; value?: number }[];
+  };
 
   @Prop({ type: Object, required: true, i18n: true })
   name_en: string;
@@ -29,8 +45,7 @@ export class Athlete extends Document {
   @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'Rank' })
   rank: MongooseSchema.Types.ObjectId;
 
-  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'Category' })
-  category: MongooseSchema.Types.ObjectId;
+  // category removed
 
   @Prop()
   dateOfBirth: Date;
@@ -38,67 +53,63 @@ export class Athlete extends Document {
   @Prop()
   gender: string;
 
+  @Prop()
+  image: string;
+
+  @Prop()
+  bio_en: string;
+
+  @Prop()
+  bio_ar: string;
+
+  @Prop()
+  price: number;
+
+  @Prop()
+  marketing_rights: number;
+
+  @Prop()
+  return_revenue: number;
+
   @Prop({
     type: {
+      club_name_en: String,
+      club_name_ar: String,
+      age: Number,
       height: Number,
       weight: Number,
-      resident: String,
       bio: String,
       experience: Number,
-      photo: String,
     },
     _id: false,
   })
-  generalInfo: {
-    height: number;
-    weight: number;
-    resident: string;
-    bio: string;
-    experience: number;
-    photo: string;
+  general_info: {
+    club_name_en?: string;
+    club_name_ar?: string;
+    age?: number;
+    height?: number;
+    weight?: number;
+    bio?: string;
+    experience?: number;
+    photo?: string;
   };
 
   @Prop({
     type: {
-      atpItfRanking: Number,
-      nationalRanking: Number,
-      prizeMoney: Number,
+      national_ranking: Number,
+      prize_money: Number,
+      number_of_titles: Number,
       wins: Number,
-      losses: Number,
-      club: String,
+      loses: Number,
     },
     _id: false,
   })
-  sportAndAchievements: {
-    atpItfRanking: number;
-    nationalRanking: number;
-    prizeMoney: number;
-    wins: number;
-    losses: number;
-    club: string;
-  };
-
-  @Prop({
-    type: {
-      fund: Number,
-      goal: String,
-      brief: String,
-      photo: String,
-      video: String,
-      startDate: {
-        type: String,
-        default: () => TimeUtils.formatForDisplay(new Date()),
-      },
-    },
-    _id: false,
-  })
-  campaign: {
-    fund: number;
-    goal: string;
-    brief: string;
-    photo: string;
-    video: string;
-    startDate: string;
+  sports_and_achievements: {
+    national_ranking?: number;
+    prize_money?: number;
+    number_of_titles?: number;
+    wins?: number;
+    loses?: number;
   };
 
   @Prop({
@@ -107,57 +118,56 @@ export class Athlete extends Document {
   })
   stockInfo: MongooseSchema.Types.ObjectId;
 
-  @Prop([
-    {
-      name: String,
-      logo: String,
-    },
-  ])
-  sponsors: {
-    name: string;
-    logo: string;
-  }[];
-
-  @Prop([String])
-  articles: string[];
-
-  @Prop({
-    type: {
-      name: String,
-      link: String,
-    },
-  })
-  charitable: {
-    name: string;
-    link: string;
-  };
+  @Prop([{ type: MongooseSchema.Types.ObjectId, ref: 'Sponsor' }])
+  sponsors: MongooseSchema.Types.ObjectId[];
 
   @Prop([
     {
-      media: { type: MongooseSchema.Types.ObjectId, ref: 'SocialMedia' },
-      followers: Number,
+      social_media_id: {
+        type: MongooseSchema.Types.ObjectId,
+        ref: 'SocialMedia',
+      },
+      count: Number,
       _id: false,
     },
   ])
-  socialMedia: {
-    media: MongooseSchema.Types.ObjectId;
-    followers: number;
+  social_media_followers: {
+    social_media_id: MongooseSchema.Types.ObjectId;
+    count: number;
   }[];
 
   @Prop([
     {
-      count: String,
-      logo: String,
+      title_id: { type: MongooseSchema.Types.ObjectId, ref: 'Title' },
+      count: Number,
       _id: false,
     },
   ])
-  titlesHistory: {
-    count: string;
-    logo: string;
+  titles_history: {
+    title_id: MongooseSchema.Types.ObjectId;
+    count: number;
   }[];
 
   @Prop([{ type: MongooseSchema.Types.ObjectId, ref: 'Item' }])
-  signatureItems: MongooseSchema.Types.ObjectId[];
+  signature_items: MongooseSchema.Types.ObjectId[];
+
+  @Prop([
+    {
+      video: String,
+      fund_goal: Number,
+      investors_count: Number,
+      cards_count: Number,
+      campaign_goal: Number,
+      _id: false,
+    },
+  ])
+  live_campaign?: {
+    video?: string;
+    fund_goal?: number;
+    investors_count?: number;
+    cards_count?: number;
+    campaign_goal?: number;
+  }[];
 
   @Prop({
     type: {
@@ -179,40 +189,21 @@ const setAthletePhoto = (doc: Athlete) => {
   const addBaseUrl = (url: string) =>
     url && !url.startsWith('http') ? `${baseUrl}${url}` : url;
 
-  if (doc.generalInfo?.photo) {
-    doc.generalInfo.photo = addBaseUrl(doc.generalInfo.photo);
+  if (doc.general_info?.photo) {
+    doc.general_info.photo = addBaseUrl(doc.general_info.photo);
   }
 
-  if (doc.campaign?.photo) {
-    doc.campaign.photo = addBaseUrl(doc.campaign.photo);
-  }
+  // campaign photos/videos removed
 
-  if (doc.campaign?.video) {
-    doc.campaign.video = addBaseUrl(doc.campaign.video);
-  }
-
-  if (doc.sponsors) {
-    doc.sponsors.forEach((sponsor) => {
-      if (sponsor.logo) {
-        sponsor.logo = addBaseUrl(sponsor.logo);
-      }
-    });
-  }
-
-  if (doc.titlesHistory) {
-    doc.titlesHistory.forEach((title) => {
-      if (title.logo) {
-        title.logo = addBaseUrl(title.logo);
-      }
-    });
-  }
+  // sponsors are ObjectId refs now; no direct logo transformation here
+  // titles_history entries contain ids and counts; no logo transformation here
 };
 
 AthleteSchema.post<Athlete>('init', setAthletePhoto);
 AthleteSchema.post<Athlete>('save', setAthletePhoto);
 
 AthleteSchema.virtual('numberOfTitles').get(function () {
-  return this.titlesHistory ? this.titlesHistory.length : 0;
+  return this.titles_history ? this.titles_history.length : 0;
 });
 AthleteSchema.virtual('age').get(function () {
   return TimeUtils.calculateAge(this.dateOfBirth);
@@ -222,3 +213,6 @@ AthleteSchema.plugin(mongooseI18n, {
   locales: ['en', 'ar'],
   defaultLocale: 'en',
 });
+
+// Enable pagination
+AthleteSchema.plugin(mongoosePaginate as any);

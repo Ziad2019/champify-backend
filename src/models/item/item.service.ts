@@ -17,7 +17,9 @@ export class ItemService {
   }
 
   async findById(id: string, options?: { select?: any }) {
-    let query = this.itemModel.findById(id);
+    let query = this.itemModel
+      .findById(id)
+      .populate({ path: 'athlete', select: 'name_en name_ar' });
 
     if (options?.select) {
       query = query.select(options.select);
@@ -43,5 +45,4 @@ export class ItemService {
   async updateOne(id: string, update: any) {
     return this.itemModel.findByIdAndUpdate(id, update);
   }
-
 }

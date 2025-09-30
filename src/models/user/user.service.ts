@@ -2,7 +2,6 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { User } from './user.schema';
-import { CreateUserDto } from './dto/create-user.dto';
 import { InvestorService } from '../investor/investor.service';
 import { IUser } from './interfaces/user.interface';
 
@@ -117,7 +116,7 @@ export class UserService {
       .populate({
         path: 'ownedStocks',
         select:
-          'name_en name_ar rank category sport generalInfo.photo sportAndAchievements.atpItfRanking stockInfo',
+          'name_en name_ar rank category sport generalInfo.photo sportAndAchievements.atpItfRanking sportAndAchievements.rankings stockInfo',
         populate: [
           { path: 'sport', select: 'name logo' },
           { path: 'rank', select: 'name logo' },

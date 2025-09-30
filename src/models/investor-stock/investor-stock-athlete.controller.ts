@@ -1,15 +1,9 @@
-import {
-  Controller,
-  Get,
-  Param,
-  Put,
-  Body,
-  Delete,
-  Query,
-} from '@nestjs/common';
+import { Controller, Get, Param, Put, Body, Delete } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
 import { InvestorStockService } from './investor-stock.service';
 import { UpdateInvestorStocksDto } from './dto/update-investor-stock.dto';
 
+@ApiTags('Investor Stock')
 @Controller('investor-stock-athletes')
 export class InvestorStockAthleteController {
   constructor(private readonly investorStockService: InvestorStockService) {}

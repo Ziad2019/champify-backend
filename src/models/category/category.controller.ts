@@ -6,11 +6,14 @@ import {
   Delete,
   Param,
   Put,
+  Query,
 } from '@nestjs/common';
 import { CategoryService } from './category.service';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
+import { ApiTags } from '@nestjs/swagger';
 
+@ApiTags('Categories')
 @Controller('categories')
 export class CategoryController {
   constructor(private readonly categoryService: CategoryService) {}
@@ -21,8 +24,8 @@ export class CategoryController {
   }
 
   @Get()
-  async findAll() {
-    return this.categoryService.findAll();
+  async findAll(@Query() query: any) {
+    return this.categoryService.findAll(query);
   }
 
   @Get(':id')

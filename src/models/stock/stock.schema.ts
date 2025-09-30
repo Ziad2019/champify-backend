@@ -5,7 +5,7 @@ import { Document, Schema as MongooseSchema } from 'mongoose';
   toJSON: {
     virtuals: true,
     transform: (doc, ret) => {
-      delete ret.id;
+      delete (ret as any).id;
       return ret;
     },
   },

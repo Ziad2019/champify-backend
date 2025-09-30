@@ -5,9 +5,10 @@ import { AthleteController } from './athlete.controller';
 import { Athlete, AthleteSchema } from './athlete.schema';
 import { SocialMediaModule } from '../social-media/social-media.module';
 import { ItemModule } from '../item/item.module';
+import { Item, ItemSchema } from '../item/item.schema';
 import { StockModule } from '../stock/stock.module';
 import { Sport, SportSchema } from '../sport/sport.schema';
-import { Rank, RankSchema } from '../rank/rank.schema';
+import { Rank as RankModel, RankSchema } from '../ranks/rank.schema';
 import { Country, CountrySchema } from '../country/country.schema';
 
 @Module({
@@ -15,8 +16,9 @@ import { Country, CountrySchema } from '../country/country.schema';
     MongooseModule.forFeature([
       { name: Athlete.name, schema: AthleteSchema },
       { name: Sport.name, schema: SportSchema },
-      { name: Rank.name, schema: RankSchema },
+      { name: RankModel.name, schema: RankSchema },
       { name: Country.name, schema: CountrySchema },
+      { name: Item.name, schema: ItemSchema },
     ]),
     SocialMediaModule,
     ItemModule,

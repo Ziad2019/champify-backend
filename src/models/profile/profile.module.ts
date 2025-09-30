@@ -7,12 +7,12 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { User, UserSchema } from '../user/user.schema';
 
 @Module({
-    imports: [
-        MongooseModule.forFeature([{ name: User.name, schema: UserSchema }]),
-        UserModule,
-        InvestorModule,
-    ],
-    providers: [ProfileService],
-    controllers: [ProfileController]
+  imports: [
+    MongooseModule.forFeature([{ name: User.name, schema: UserSchema }]),
+    UserModule,
+    InvestorModule,
+  ],
+  providers: [ProfileService],
+  controllers: [ProfileController],
 })
-export class ProfileModule { }
+export class ProfileModule {}
