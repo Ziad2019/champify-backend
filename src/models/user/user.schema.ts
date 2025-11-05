@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document, Schema as MongooseSchema } from 'mongoose';
+import * as mongoosePaginate from 'mongoose-paginate-v2';
 import { Exclude } from 'class-transformer';
 import { IsOptional } from 'class-validator';
 import { IProfile } from '../profile/interfaces/profile.interface';
@@ -50,6 +51,9 @@ export class User extends Document {
   type?: string;
 
   @Prop()
+  role?: string;
+
+  @Prop()
   googleId?: string;
 
   // appleId?: string;
@@ -71,3 +75,4 @@ export class User extends Document {
 export type UserDocument = User & Document;
 
 export const UserSchema = SchemaFactory.createForClass(User);
+UserSchema.plugin(mongoosePaginate as any);

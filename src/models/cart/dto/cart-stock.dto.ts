@@ -1,8 +1,8 @@
 import { IsEnum, IsMongoId, IsInt, Min, IsOptional } from 'class-validator';
 
 export class CartStockDto {
-  @IsEnum(['Athlete', 'Item'])
-  refType: 'Athlete' | 'Item';
+  @IsEnum(['Athlete', 'SignatureItems'])
+  refType: 'Athlete' | 'SignatureItems';
 
   @IsMongoId()
   refId: string;

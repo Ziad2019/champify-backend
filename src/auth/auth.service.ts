@@ -40,12 +40,31 @@ export class AuthService {
   async login(user: IUser) {
     const userData = await this.userService.findByEmail(user.email);
     const payload = { email: user.email, sub: user._id };
+    const role =
+      (userData as any)?.role || (userData as any)?.type || 'investor';
+    const permissions =
+      role === 'supervisor'
+        ? [
+            'athletes:crud',
+            'campaigns:crud',
+            'admins:create',
+            'admins:delete',
+            'admins:update-role',
+            'ops:authorize',
+          ]
+        : role === 'admin'
+        ? ['athletes:create', 'campaigns:create', 'stats:view']
+        : [];
 
     return {
-      user_id: userData._id,
       token: this.jwtService.sign(payload),
-      email: user.email,
-      type: userData?.type,
+      user: {
+        id: String((userData as any)?._id),
+        email: user.email,
+        name: (userData as any)?.name,
+        role,
+        permissions,
+      },
     };
   }
 

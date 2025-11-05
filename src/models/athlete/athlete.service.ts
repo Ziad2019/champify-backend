@@ -9,7 +9,7 @@ import { Athlete } from './athlete.schema';
 import { CreateAthleteDto } from './dtos/create-athlete.dto';
 import { UpdateAthleteDto } from './dtos/update-athlete.dto';
 // import { APIFeatures } from 'src/shared/utils/api-features.utils';
-import { ItemService } from '../item/item.service';
+import { SignatureItemsService } from '../signature-items/signature-items.service';
 import { isMongoId } from 'class-validator';
 import { StockService } from '../stock/stock.service';
 import { Sport } from '../sport/sport.schema';
@@ -25,7 +25,7 @@ export class AthleteService {
     @InjectModel(Sport.name) private sportModel: Model<Sport>,
     @InjectModel(LeagueModel.name) private rankModel: Model<LeagueModel>,
     @InjectModel(Country.name) private countryModel: Model<Country>,
-    private readonly itemService: ItemService,
+    private readonly signatureItemsService: SignatureItemsService,
     private readonly stockService: StockService,
   ) {}
 
@@ -67,7 +67,7 @@ export class AthleteService {
         athlete.signature_items = signature_items as any;
       } else {
         // Create items from payload objects and link them
-        promisedSignatureItems = this.itemService.handleAthleteItems(
+        promisedSignatureItems = this.signatureItemsService.handleAthleteItems(
           signature_items,
           athlete._id.toString(),
         );
@@ -86,8 +86,8 @@ export class AthleteService {
     if (promisedSignatureItems) {
       sigItems = await promisedSignatureItems;
       if (Array.isArray(sigItems) && sigItems.length) {
-        athlete.signature_items = sigItems.map((d: any) =>
-          d?._id?.toString?.() ?? d?._id ?? d,
+        athlete.signature_items = sigItems.map(
+          (d: any) => d?._id?.toString?.() ?? d?._id ?? d,
         );
       }
     }
@@ -231,14 +231,14 @@ export class AthleteService {
         I18nContext.current().lang,
       );
 
-    const data = localizedDocs.map((ath) => ({
-      ...ath,
-      rankingSummary: this.buildRankingSummary(ath),
-    }));
+    // const data = localizedDocs.map((ath) => ({
+    //   ...ath,
+    //   rankingSummary: this.buildRankingSummary(ath),
+    // }));
 
     return {
       ...result,
-      docs: data,
+      docs: localizedDocs,
     };
   }
 
@@ -567,8 +567,10 @@ export class AthleteService {
     // First get the athlete with all the populated fields
     const athlete = await this.athleteModel
       .findById(id)
-      .populate({ path: 'sport.id', select: 'name name_en name_ar logo' })
-      .populate({ path: 'sport.ranks.id', select: 'name_en name_ar' })
+      .populate({
+        path: 'sport.id',
+        select: 'name name_en name_ar logo',
+      })
       .populate('rank')
       .populate('country')
       .populate({ path: 'stockInfo', select: 'priceUsd availableQuantity' })
@@ -577,7 +579,7 @@ export class AthleteService {
       .populate('titles_history.title_id')
       .populate({
         path: 'signature_items',
-        model: 'Item',
+        model: 'SignatureItems',
         select: 'name price photo availableQuantity',
       });
 
@@ -586,7 +588,7 @@ export class AthleteService {
     }
 
     // Calculate investors count
-    const investorStocksCount = await this.athleteModel.db
+    const _investorStocksCount = await this.athleteModel.db
       .collection('investorstocks')
       .countDocuments({
         athlete: new mongoose.Types.ObjectId(id),
@@ -599,15 +601,14 @@ export class AthleteService {
     );
 
     // Add ranking summary pairing sport definitions with athlete values
-    athleteData.rankingSummary = this.buildRankingSummary(athleteData);
+    // athleteData.rankingSummary = this.buildRankingSummary(athleteData);
     // Remap social_media_followers: social_media_id -> social_media
     if (Array.isArray(athleteData?.social_media_followers)) {
-      athleteData.social_media_followers = athleteData.social_media_followers.map(
-        (entry: any) => {
+      athleteData.social_media_followers =
+        athleteData.social_media_followers.map((entry: any) => {
           const { social_media_id, ...rest } = entry || {};
           return { ...rest, social_media: social_media_id };
-        },
-      );
+        });
     }
     // Remap titles_history: title_id -> title
     if (Array.isArray(athleteData?.titles_history)) {
@@ -652,7 +653,7 @@ export class AthleteService {
     return athleteData;
   }
 
-  private buildRankingSummary(athlete: any) {
+  private buildRankingSummary(_athlete: any) {
     const sportSystems: any[] = [];
     const athleteEntries: any[] = [];
 
@@ -774,6 +775,16 @@ export class AthleteService {
     return updateResult;
   }
 
+  async remove(id: string): Promise<{ deleted: boolean }> {
+    const result = await this.athleteModel.findByIdAndDelete(id);
+
+    if (!result) {
+      throw new NotFoundException(`Athlete with id ${id} not found`);
+    }
+
+    return { deleted: true };
+  }
+
   async checkRefrenceValues(query) {
     const checks = ['sport', 'country', 'category', 'rank'];
     for (const check of checks) {
@@ -893,7 +904,9 @@ export class AthleteService {
     const ranksArray: any[] = [];
     // Collect bracket notation entries
     Object.keys(dto).forEach((key) => {
-      const match = key.match(/^sport\[ranks\]\[(\d+)\]\[(ranking_id|value)\]$/);
+      const match = key.match(
+        /^sport\[ranks\]\[(\d+)\]\[(ranking_id|value)\]$/,
+      );
       if (match) {
         const index = Number(match[1]);
         const field = match[2];

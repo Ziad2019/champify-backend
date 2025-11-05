@@ -148,7 +148,7 @@ export class Athlete extends Document {
     count: number;
   }[];
 
-  @Prop([{ type: MongooseSchema.Types.ObjectId, ref: 'Item' }])
+  @Prop([{ type: MongooseSchema.Types.ObjectId, ref: 'SignatureItems' }])
   signature_items: MongooseSchema.Types.ObjectId[];
 
   @Prop([

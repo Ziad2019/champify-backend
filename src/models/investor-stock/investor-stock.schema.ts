@@ -23,11 +23,11 @@ export class InvestorStock extends Document {
   @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'Athlete' })
   athlete?: MongooseSchema.Types.ObjectId;
 
-  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'Item' })
+  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'SignatureItems' })
   item?: MongooseSchema.Types.ObjectId;
 
-  @Prop({ enum: ['Athlete', 'Item'], required: true })
-  refType: 'Athlete' | 'Item';
+  @Prop({ enum: ['Athlete', 'SignatureItems'], required: true })
+  refType: 'Athlete' | 'SignatureItems';
 
   @Prop()
   ownedQuantity: number;

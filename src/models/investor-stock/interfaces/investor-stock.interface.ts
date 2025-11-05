@@ -1,4 +1,4 @@
-export type RefType = 'Athlete' | 'Item';
+export type RefType = 'Athlete' | 'SignatureItems';
 
 export interface StockReference {
   refType: RefType;

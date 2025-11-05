@@ -23,4 +23,9 @@ export class CreateSportDto {
   @IsArray()
   @IsMongoId({ each: true })
   ranks?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsMongoId({ each: true })
+  titles?: string[];
 }

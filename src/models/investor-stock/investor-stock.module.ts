@@ -5,10 +5,10 @@ import { InvestorStock, InvestorStockSchema } from './investor-stock.schema';
 import { CartModule } from '../cart/cart.module';
 import { StockModule } from '../stock/stock.module';
 import { AthleteModule } from '../athlete/athlete.module';
-import { ItemModule } from '../item/item.module';
+import { SignatureItemsModule } from '../signature-items/signature-items.module';
 import { MarketplaceController } from './marketplace.controller';
 import { InvestorStockAthleteController } from './investor-stock-athlete.controller';
-import { InvestorStockItemController } from './investor-stock-item.controller';
+import { InvestorStockSignatureItemsController } from './investor-stock-signature-items.controller';
 
 @Module({
   imports: [
@@ -18,11 +18,11 @@ import { InvestorStockItemController } from './investor-stock-item.controller';
     forwardRef(() => CartModule),
     StockModule,
     AthleteModule,
-    ItemModule,
+    SignatureItemsModule,
   ],
   controllers: [
     InvestorStockAthleteController,
-    InvestorStockItemController,
+    InvestorStockSignatureItemsController,
     MarketplaceController,
   ],
   providers: [InvestorStockService],

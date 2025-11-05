@@ -21,7 +21,7 @@ export class MarketplaceController {
         sportId,
         'Athlete',
       ),
-      this.investorStockService.findAll({ stockType: 'selling' }, null, 'Item'),
+      this.investorStockService.findAll({ stockType: 'selling' }, null, 'SignatureItems'),
     ]);
 
     return {
@@ -47,12 +47,12 @@ export class MarketplaceController {
     };
   }
 
-  @Get('/items')
-  async findAllItemStocks() {
+  @Get('/signature-items')
+  async findAllSignatureItemsStocks() {
     const itemStocks = await this.investorStockService.findAll(
       { stockType: 'selling' },
       null,
-      'Item',
+      'SignatureItems',
     );
 
     return {

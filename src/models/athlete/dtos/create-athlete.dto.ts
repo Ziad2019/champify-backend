@@ -10,7 +10,7 @@ import {
 } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 import { PartialType } from '@nestjs/mapped-types';
-// import { CreateItemDto } from 'src/models/item/dtos/create-item.dto';
+// import { CreateSignatureItemsDto } from 'src/models/signature-items/dtos/create-signature-items.dto';
 import { CreateStockDto } from 'src/models/stock/dto/create-stock.dto';
 
 class GeneralInfoDto {
@@ -120,7 +120,7 @@ class SocialMediaFollowerDto {
   count: number;
 }
 
-// class ItemDto extends PartialType(CreateItemDto) {}
+// class SignatureItemsDto extends PartialType(CreateSignatureItemsDto) {}
 
 class StockInfoDto extends PartialType(CreateStockDto) {}
 

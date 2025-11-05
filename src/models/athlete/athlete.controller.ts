@@ -8,14 +8,20 @@ import {
   Put,
   Query,
   Post,
+  Delete,
 } from '@nestjs/common';
 import * as qs from 'qs';
 import { AthleteService } from './athlete.service';
 import { createGenericFilesInterceptor } from '../../shared/interceptors/file.interceptor';
 import { processUploadedFiles } from 'src/shared/utils/process-files';
 import { UpdateAthleteDto } from './dtos/update-athlete.dto';
-import { CreateAthleteDto } from './dtos/create-athlete.dto';
-import { ApiTags, ApiOperation, ApiConsumes, ApiBody } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiConsumes,
+  ApiBody,
+  ApiResponse,
+} from '@nestjs/swagger';
 
 @ApiTags('Athletes')
 @Controller('athletes')
@@ -117,8 +123,7 @@ export class AthleteController {
 
         'live_campaign[0][video]': {
           type: 'string',
-          example:
-            'https://cdn.example.com/videos/novak-campaign.mp4',
+          example: 'https://cdn.example.com/videos/novak-campaign.mp4',
         },
         'live_campaign[0][fund_goal]': { type: 'number', example: 1000000 },
         'live_campaign[0][investors_count]': { type: 'number', example: 3500 },
@@ -178,44 +183,13 @@ export class AthleteController {
     @Body() createAthleteDto: any,
     @UploadedFiles() files: Express.Multer.File[],
   ) {
-    console.log('=== BEFORE FILE PROCESSING ===');
-    console.log(
-      'Raw DTO before processing:',
-      JSON.stringify(createAthleteDto, null, 2),
-    );
-    console.log('Number of uploaded files:', files?.length || 0);
-    console.log(
-      'Uploaded files details:',
-      files?.map((f) => ({
-        fieldname: f.fieldname,
-        filename: f.filename,
-        destination: f.destination,
-        originalname: f.originalname,
-        size: f.size,
-      })),
-    );
-
     // Process files BEFORE any JSON parsing
     processUploadedFiles(createAthleteDto, files);
-
-    console.log('=== AFTER FILE PROCESSING ===');
-
-    console.log(
-      'DTO after file processing:',
-      JSON.stringify(createAthleteDto, null, 2),
-    );
 
     try {
       return this.athleteService.create(createAthleteDto);
     } catch (err) {
-      // Debug log for investigation
-      // Note: Avoid logging large buffers; files have been processed to paths by now
-      // eslint-disable-next-line no-console
-      console.error('Create athlete failed:', {
-        errorName: (err as any)?.name,
-        message: (err as any)?.message,
-        stack: (err as any)?.stack,
-      });
+      console.error(err);
       throw err;
     }
   }
@@ -244,5 +218,24 @@ export class AthleteController {
   @Get('/:id')
   async findOne(@Param('id') athleteId: string) {
     return await this.athleteService.findOne(athleteId);
+  }
+
+  @Delete('/:id')
+  @ApiOperation({
+    summary: 'Delete athlete',
+    description: 'Permanently delete an athlete and all associated data',
+  })
+  @ApiResponse({
+    status: 200,
+    schema: {
+      example: { deleted: true },
+    },
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Athlete not found',
+  })
+  async remove(@Param('id') id: string) {
+    return await this.athleteService.remove(id);
   }
 }

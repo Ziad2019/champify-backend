@@ -7,6 +7,9 @@ export class Sport extends Document {
   @Prop([{ type: MongooseSchema.Types.ObjectId, ref: 'SportRanks' }])
   ranks: MongooseSchema.Types.ObjectId[];
 
+  @Prop([{ type: MongooseSchema.Types.ObjectId, ref: 'Title' }])
+  titles: MongooseSchema.Types.ObjectId[];
+
   @Prop({ type: Object, required: true, i18n: true })
   name_en: string;
 

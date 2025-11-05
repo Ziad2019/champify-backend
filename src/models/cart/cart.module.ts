@@ -6,7 +6,7 @@ import { Athlete, AthleteSchema } from '../athlete/athlete.schema';
 import { StockModule } from '../stock/stock.module';
 import { CartController } from './cart.controller';
 import { InvestorStockModule } from '../investor-stock/investor-stock.module';
-import { ItemModule } from '../item/item.module';
+import { SignatureItemsModule } from '../signature-items/signature-items.module';
 import { AthleteModule } from '../athlete/athlete.module';
 
 @Module({
@@ -16,7 +16,7 @@ import { AthleteModule } from '../athlete/athlete.module';
       { name: Athlete.name, schema: AthleteSchema },
     ]),
     StockModule,
-    ItemModule,
+    SignatureItemsModule,
     AthleteModule,
     forwardRef(() => InvestorStockModule),
   ],

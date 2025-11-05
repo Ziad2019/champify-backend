@@ -24,6 +24,25 @@ export class UserService {
     return await this.userModel.find();
   }
 
+  async findInvestors(): Promise<IUser[]> {
+    return await this.userModel.find({ type: 'investor' });
+  }
+
+  async findInvestorsPaginated(query: any) {
+    const page = Math.max(1, Number(query?.page) || 1);
+    const limit = Math.min(Math.max(1, Number(query?.limit) || 10), 100);
+    const sort = query?.sort
+      ? String(query.sort).split(',').join(' ')
+      : '-createdAt';
+
+    const result: any = await (this.userModel as any).paginate(
+      { type: 'investor' },
+      { page, limit, sort, lean: false },
+    );
+
+    return result;
+  }
+
   async findOne(id: string) {
     const user = await this.userModel.findById(id);
     if (!user) {

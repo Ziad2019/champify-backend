@@ -6,9 +6,9 @@ export class StockEntry {
   @Prop({
     type: String,
     required: true,
-    enum: ['Athlete', 'Item'],
+    enum: ['Athlete', 'SignatureItems'],
   })
-  refType: 'Athlete' | 'Item';
+  refType: 'Athlete' | 'SignatureItems';
 
   @Prop({
     type: MongooseSchema.Types.ObjectId,

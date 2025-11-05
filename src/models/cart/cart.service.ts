@@ -10,7 +10,7 @@ import { Model, Types } from 'mongoose';
 import { CreateCartDto } from './dto/create-cart.dto';
 import { UpdateCartDto } from './dto/update-cart.dto';
 import { StockService } from '../stock/stock.service';
-import { ItemService } from '../item/item.service';
+import { SignatureItemsService } from '../signature-items/signature-items.service';
 import { InvestorStockService } from '../investor-stock/investor-stock.service';
 import { AthleteService } from '../athlete/athlete.service';
 
@@ -19,7 +19,7 @@ export class CartService {
   constructor(
     @InjectModel(Cart.name) private cartModel: Model<Cart>,
     private readonly stockService: StockService,
-    private readonly itemService: ItemService,
+    private readonly signatureItemsService: SignatureItemsService,
     private readonly investorStockService: InvestorStockService,
     private readonly athleteService: AthleteService,
   ) {}
@@ -124,8 +124,10 @@ export class CartService {
           totalUsd: priceUsd * stock.quantity,
           refData,
         });
-      } else if (stock.refType === 'Item') {
-        const item = await this.itemService.findById(stock.refId.toString());
+      } else if (stock.refType === 'SignatureItems') {
+        const item = await this.signatureItemsService.findById(
+          stock.refId.toString(),
+        );
         refData = item;
         priceUsd = item?.price ?? 0;
         grouped.items.push({
@@ -154,7 +156,11 @@ export class CartService {
     return cart;
   }
 
-  async removeItem(cartId: string, refType: 'Athlete' | 'Item', refId: string) {
+  async removeItem(
+    cartId: string,
+    refType: 'Athlete' | 'SignatureItems',
+    refId: string,
+  ) {
     const cart = await this.cartModel.findById(cartId);
     if (!cart) throw new NotFoundException('Cart not found');
     cart.stocks = cart.stocks.filter(
@@ -182,8 +188,10 @@ export class CartService {
       if (stock.refType === 'Athlete') {
         const s = await this.stockService.findByAthlete(stock.refId.toString());
         total += s.priceUsd * stock.quantity;
-      } else if (stock.refType === 'Item') {
-        const i = await this.itemService.findById(stock.refId.toString());
+      } else if (stock.refType === 'SignatureItems') {
+        const i = await this.signatureItemsService.findById(
+          stock.refId.toString(),
+        );
         total += i.price * stock.quantity;
       }
     }
@@ -192,7 +200,7 @@ export class CartService {
   }
 
   private async validateEntry(stock: {
-    refType: 'Athlete' | 'Item';
+    refType: 'Athlete' | 'SignatureItems';
     refId: string;
     quantity: number;
     belongTo?: string;
@@ -207,8 +215,8 @@ export class CartService {
         if (!athleteStock || athleteStock.availableQuantity < stock.quantity)
           throw new BadRequestException('Not enough available athlete stock');
       }
-    } else if (stock.refType === 'Item') {
-      const item = await this.itemService.findById(stock.refId);
+    } else if (stock.refType === 'SignatureItems') {
+      const item = await this.signatureItemsService.findById(stock.refId);
       if (!item || item.availableQuantity < stock.quantity)
         throw new BadRequestException(
           'Item not available in requested quantity',

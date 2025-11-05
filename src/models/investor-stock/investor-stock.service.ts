@@ -13,7 +13,7 @@ import { UpdateInvestorStocksDto } from './dto/update-investor-stock.dto';
 import { CartService } from '../cart/cart.service';
 import { StockService } from '../stock/stock.service';
 import { AthleteService } from '../athlete/athlete.service';
-import { ItemService } from '../item/item.service';
+import { SignatureItemsService } from '../signature-items/signature-items.service';
 import { RefType, StockReference } from './interfaces/investor-stock.interface';
 
 @Injectable()
@@ -25,7 +25,7 @@ export class InvestorStockService {
     private readonly cartService: CartService,
     private readonly stockService: StockService,
     private readonly athleteService: AthleteService,
-    private readonly itemService: ItemService,
+    private readonly signatureItemsService: SignatureItemsService,
   ) {}
 
   async create(createInvestorStockDto: CreateInvestorStockDto) {
@@ -98,13 +98,13 @@ export class InvestorStockService {
         };
       }
 
-      case 'Item': {
+      case 'SignatureItems': {
         if (!investorStock.item) {
           throw new BadRequestException('Expected item reference is missing.');
         }
 
         // Fetch item with price and photo
-        const item = await this.itemService.findById(
+        const item = await this.signatureItemsService.findById(
           investorStock.item.toString(),
           {
             select: 'name price availableQuantity bio photo',
@@ -246,7 +246,7 @@ export class InvestorStockService {
       return await this.investorStockModel.create({
         investor: cart.investor,
         athlete: stock.refType === 'Athlete' ? stock.refId : null,
-        item: stock.refType === 'Item' ? stock.refId : null,
+        item: stock.refType === 'SignatureItems' ? stock.refId : null,
         ownedQuantity: stock.quantity,
         refType: stock.refType,
       });
@@ -266,8 +266,11 @@ export class InvestorStockService {
 
     if (stock.refType === 'Athlete') {
       await this.stockService.updateOne(stock.refId.toString(), updateDto);
-    } else if (stock.refType === 'Item') {
-      await this.itemService.updateOne(stock.refId.toString(), updateDto);
+    } else if (stock.refType === 'SignatureItems') {
+      await this.signatureItemsService.updateOne(
+        stock.refId.toString(),
+        updateDto,
+      );
     }
   }
 
@@ -312,7 +315,7 @@ export class InvestorStockService {
       priceMap[refId] = (athlete?.stockInfo as any)?.priceUsd ?? 0;
       refData = athlete;
     } else {
-      const item = await this.itemService.findById(refId, {
+      const item = await this.signatureItemsService.findById(refId, {
         select: 'price name photo',
       });
       // Apply base URL transformation to item photo

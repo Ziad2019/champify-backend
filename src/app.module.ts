@@ -8,7 +8,7 @@ import { CountryModule } from './models/country/country.module';
 import { SportModule } from './models/sport/sport.module';
 import { AttachmentModule } from './models/attachment/attachment.module';
 import { AthleteModule } from './models/athlete/athlete.module';
-import { ItemModule } from './models/item/item.module';
+import { SignatureItemsModule } from './models/signature-items/signature-items.module';
 import { AppService } from './app.service';
 import { RankModule } from './models/ranks/rank.module';
 import { CategoryModule } from './models/category/category.module';
@@ -21,6 +21,10 @@ import { ProfileModule } from './models/profile/profile.module';
 import { SponsorModule } from './models/sponsors/sponsor.module';
 import { SportRanksModule } from './models/sport-ranks/sport-ranks.module';
 import { TitleModule } from './models/titles/title.module';
+import { PaymentModule } from './payment/payment.module';
+import { LiveCampaignModule } from './models/live-campaigns/live-campaign.module';
+import { DashboardModule } from './dashboard/dashboard.module';
+import { AdminModule } from './admin/admin.module';
 
 @Module({
   imports: [
@@ -39,7 +43,7 @@ import { TitleModule } from './models/titles/title.module';
     AuthModule,
     CountryModule,
     SportModule,
-    ItemModule,
+    SignatureItemsModule,
     UserModule,
     RankModule,
     SportRanksModule,
@@ -52,6 +56,10 @@ import { TitleModule } from './models/titles/title.module';
     ProfileModule,
     SponsorModule,
     TitleModule,
+    PaymentModule,
+    DashboardModule,
+    AdminModule,
+    LiveCampaignModule,
   ],
   controllers: [AppController],
   providers: [AppService],

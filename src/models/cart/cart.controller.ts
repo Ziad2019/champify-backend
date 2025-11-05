@@ -47,7 +47,7 @@ export class CartController {
   @Delete(':id/:refType/:refId')
   removeItem(
     @Param('id') cartId: string,
-    @Param('refType') refType: 'Athlete' | 'Item',
+    @Param('refType') refType: 'Athlete' | 'SignatureItems',
     @Param('refId') refId: string,
   ) {
     return this.cartService.removeItem(cartId, refType, refId);
