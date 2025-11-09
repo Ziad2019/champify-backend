@@ -81,10 +81,9 @@ export class InvestorStockService {
               { path: 'sport', select: 'name logo' },
               { path: 'stockInfo', select: 'priceUsd' },
               { path: 'rank', select: 'name logo color' },
-              { path: 'category', select: 'name' },
             ],
             select:
-              'name_en name_ar category sport stockInfo rank sportAndAchievements generalInfo.photo generalInfo.bio',
+              'name_en name_ar sport stockInfo rank sportAndAchievements generalInfo.photo generalInfo.bio',
           },
         );
         const priceUsd = (athlete?.stockInfo as any)?.priceUsd ?? 0;
@@ -160,12 +159,11 @@ export class InvestorStockService {
         {
           path: 'athlete',
           select:
-            'name_en name_ar category sport stockInfo rank sportAndAchievements generalInfo.photo generalInfo.bio',
+            'name_en name_ar sport stockInfo rank sportAndAchievements generalInfo.photo generalInfo.bio',
           populate: [
             { path: 'sport', select: 'name logo' },
             { path: 'stockInfo', select: 'priceUsd' },
             { path: 'rank', select: 'name logo color' },
-            { path: 'category', select: 'name' },
           ],
         },
         {

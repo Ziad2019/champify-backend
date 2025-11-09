@@ -10,11 +10,12 @@ export class EmailService {
   constructor() {
     const apiKey = process.env.SENDGRID_API_KEY;
     if (!apiKey) {
-      this.logger.error(
-        'SendGrid API key is not defined in environment variables',
+      this.logger.warn(
+        'SendGrid API key is not defined in environment variables. Email sending will be skipped.',
       );
+    } else {
+      sgMail.setApiKey(apiKey);
     }
-    sgMail.setApiKey(apiKey);
 
     // Use a domain-specific email rather than generic no-reply
     this.senderEmail = process.env.SENDER_EMAIL || 'support@champify.com';
@@ -25,6 +26,10 @@ export class EmailService {
   }
 
   async sendVerificationCode(email: string, otp: number) {
+    if (!process.env.SENDGRID_API_KEY) {
+      this.logger.warn(`Skipping email to ${email} (SendGrid not configured)`);
+      return { email };
+    }
     const msg = {
       to: email,
       from: process.env.SENDER_EMAIL,
@@ -100,11 +105,19 @@ export class EmailService {
         </body>
         </html>`,
     };
-    await sgMail.send(msg);
+    try {
+      await sgMail.send(msg);
+    } catch (err: any) {
+      this.logger.error(`Failed to send email to ${email}: ${err.message}`);
+    }
     return { email };
   }
 
   async sendPasswordResetCode(email: string, otp: number): Promise<void> {
+    if (!process.env.SENDGRID_API_KEY) {
+      this.logger.warn(`Skipping password reset email to ${email}`);
+      return;
+    }
     const msg = {
       to: email,
       from: process.env.SENDER_EMAIL,
@@ -117,10 +130,18 @@ export class EmailService {
       `,
     };
 
-    await sgMail.send(msg);
+    try {
+      await sgMail.send(msg);
+    } catch (err: any) {
+      this.logger.error(`Failed to send password reset email: ${err.message}`);
+    }
   }
 
   async verifyOtpAndResetPassword(email: string) {
+    if (!process.env.SENDGRID_API_KEY) {
+      this.logger.warn(`Skipping password changed email to ${email}`);
+      return;
+    }
     const msg = {
       to: email,
       from: {
@@ -187,6 +208,10 @@ export class EmailService {
       },
     };
 
-    await sgMail.send(msg);
+    try {
+      await sgMail.send(msg);
+    } catch (err: any) {
+      this.logger.error(`Failed to send password changed email: ${err.message}`);
+    }
   }
 }
