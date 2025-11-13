@@ -29,84 +29,109 @@ export class AthleteService {
     private readonly stockService: StockService,
   ) {}
 
+
+
   async create(dto: CreateAthleteDto): Promise<Athlete> {
-    console.log('Creating athlete — DTO:', JSON.stringify(dto, null, 2));
-    try {
-      console.log('Creating athlete — DTO keys:', Object.keys(dto));
-    } catch (_e) {
-      console.log('Creating athlete — DTO log skipped');
-    }
-
-    // Parse any JSON string fields coming from multipart form-data
-    this.parseJsonFields(dto as any);
-    console.log('After parseJsonFields — sport:', (dto as any).sport);
-    const { signature_items, stockInfo, ...data } = dto as any;
-    console.log('Prepared data before create:', JSON.stringify(data, null, 2));
-    let promisedSignatureItems, promisedStockInfo;
-
-    console.log('Data to create athlete:', JSON.stringify(data, null, 2));
-
-    // derive general_info.age from dateOfBirth if present
-    if (data.dateOfBirth) {
-      const dob = new Date(data.dateOfBirth);
-      const now = new Date();
-      let age = now.getFullYear() - dob.getFullYear();
-      const m = now.getMonth() - dob.getMonth();
-      if (m < 0 || (m === 0 && now.getDate() < dob.getDate())) age--;
-      data.general_info = data.general_info || {};
-      data.general_info.age = age;
-    }
-
-    const athlete = await this.athleteModel.create(data);
-    console.log('Athlete created with _id:', athlete?._id?.toString?.());
-
-    if (Array.isArray(signature_items) && signature_items.length) {
-      const areIds = signature_items.every((it: any) => typeof it === 'string');
-      if (areIds) {
-        // Directly assign existing item ids
-        athlete.signature_items = signature_items as any;
-      } else {
-        // Create items from payload objects and link them
-        promisedSignatureItems = this.signatureItemsService.handleAthleteItems(
-          signature_items,
-          athlete._id.toString(),
-        );
-      }
-    }
-
-    if (stockInfo) {
-      promisedStockInfo = this.stockService.create({
-        ...stockInfo,
-        athlete: athlete._id.toString(),
-      });
-    }
-
-    let sigItems: any;
-    let stock: any;
-    if (promisedSignatureItems) {
-      sigItems = await promisedSignatureItems;
-      if (Array.isArray(sigItems) && sigItems.length) {
-        athlete.signature_items = sigItems.map(
-          (d: any) => d?._id?.toString?.() ?? d?._id ?? d,
-        );
-      }
-    }
-    if (promisedStockInfo) {
-      stock = await promisedStockInfo;
-      if (stock?._id) athlete.stockInfo = stock._id.toString();
-    }
-
-    await athlete.save();
-    console.log('Athlete saved with signature_items:', athlete.signature_items);
-    // populate stock info on create response
-    if (athlete.stockInfo) {
-      await athlete.populate({
-        path: 'stockInfo',
-        select: 'priceUsd availableQuantity',
-      });
-    }
-    return athlete;
+  console.log('Creating athlete — DTO:', JSON.stringify(dto, null, 2));
+  try {
+    console.log('Creating athlete — DTO keys:', Object.keys(dto));
+  } catch (_e) {
+    console.log('Creating athlete — DTO log skipped');
   }
+
+  this.parseJsonFields(dto as any);
+  console.log('After parseJsonFields — sport:', (dto as any).sport);
+
+  const { signature_items, stockInfo, ...data } = dto as any;
+  console.log('Prepared data before create:', JSON.stringify(data, null, 2));
+  let promisedSignatureItems, promisedStockInfo;
+
+  if (data.dateOfBirth) {
+    const dob = new Date(data.dateOfBirth);
+    const now = new Date();
+    let age = now.getFullYear() - dob.getFullYear();
+    const m = now.getMonth() - dob.getMonth();
+    if (m < 0 || (m === 0 && now.getDate() < dob.getDate())) age--;
+    data.general_info = data.general_info || {};
+    data.general_info.age = age;
+  }
+
+  if (data.general_info) {
+    data.club_en = data.general_info.club_name_en || null;
+    data.club_ar = data.general_info.club_name_ar || null;
+  }
+
+  if (data.sports_and_achievements) {
+    data.atp =
+      data.sports_and_achievements.atpItfRanking ??
+      data.sports_and_achievements.atp ??
+      data.sports_and_achievements.national_ranking ??
+      null;
+  }
+
+  data.bio = data.bio_en || data.bio_ar || null;
+
+  if (Array.isArray(data.live_campaign) && data.live_campaign.length > 0) {
+    const firstCampaign = data.live_campaign[0];
+    data.start_date = firstCampaign.start_date || null;
+
+    if (firstCampaign.bio && !data.bio) {
+      data.bio = firstCampaign.bio;
+    }
+  }
+  
+
+  const athlete = await this.athleteModel.create(data);
+  console.log('Athlete created with _id:', athlete?._id?.toString?.());
+
+  if (Array.isArray(signature_items) && signature_items.length) {
+    const areIds = signature_items.every((it: any) => typeof it === 'string');
+    if (areIds) {
+      athlete.signature_items = signature_items as any;
+    } else {
+      promisedSignatureItems = this.signatureItemsService.handleAthleteItems(
+        signature_items,
+        athlete._id.toString(),
+      );
+    }
+  }
+
+  if (stockInfo) {
+    promisedStockInfo = this.stockService.create({
+      ...stockInfo,
+      athlete: athlete._id.toString(),
+    });
+  }
+
+  let sigItems: any;
+  let stock: any;
+  if (promisedSignatureItems) {
+    sigItems = await promisedSignatureItems;
+    if (Array.isArray(sigItems) && sigItems.length) {
+      athlete.signature_items = sigItems.map(
+        (d: any) => d?._id?.toString?.() ?? d?._id ?? d,
+      );
+    }
+  }
+
+  if (promisedStockInfo) {
+    stock = await promisedStockInfo;
+    if (stock?._id) athlete.stockInfo = stock._id.toString();
+  }
+
+  await athlete.save();
+  console.log('Athlete saved with signature_items:', athlete.signature_items);
+
+  // populate stock info for response
+  if (athlete.stockInfo) {
+    await athlete.populate({
+      path: 'stockInfo',
+      select: 'priceUsd availableQuantity',
+    });
+  }
+
+  return athlete;
+}
 
   async findAll(query: any) {
     await this.checkRefrenceValues(query);
@@ -201,13 +226,14 @@ export class AthleteService {
         rank: 1,
         // category removed
         sport: 1,
+        image: 1,
         'generalInfo.photo': 1,
         'sportAndAchievements.atpItfRanking': 1,
         'sportAndAchievements.rankings': 1,
         stockInfo: 1,
       },
       populate: [
-        { path: 'sport', select: 'name name_en name_ar logo' },
+        { path: 'sport.id', select: 'name name_en name_ar logo' },
         {
           path: 'rank country',
           select: 'name name_en name_ar logo flag',
@@ -230,7 +256,16 @@ export class AthleteService {
         result.docs,
         I18nContext.current().lang,
       );
-
+    const formattedDocs = localizedDocs.map((ath) => ({
+  id: ath._id,
+  name: ath.name_en || ath.name_ar,
+  photo: ath.image,
+  sport: ath.sport?.id?.name_en || ath.sport?.id?.name_ar,
+  rank: ath.rank?.name_en || ath.rank?.name_ar,
+  country: ath.country?.name_en || ath.country?.name_ar,
+  flag: ath.country?.flag,
+  priceUsd: ath.stockInfo?.priceUsd,
+}));
     // const data = localizedDocs.map((ath) => ({
     //   ...ath,
     //   rankingSummary: this.buildRankingSummary(ath),
@@ -238,7 +273,7 @@ export class AthleteService {
 
     return {
       ...result,
-      docs: localizedDocs,
+      docs: formattedDocs,
     };
   }
 
