@@ -67,11 +67,11 @@ export class AthleteController {
           description: 'percentage',
         },
 
-        'general_info[club_name_en]': {
+        'general_info[club_en]': {
           type: 'string',
           example: 'Belgrade Club',
         },
-        'general_info[club_name_ar]': {
+        'general_info[club_ar]': {
           type: 'string',
           example: 'نادي بلغراد',
         },

@@ -163,7 +163,7 @@ export class InvestorStockService {
           populate: [
             { path: 'sport', select: 'name logo' },
             { path: 'stockInfo', select: 'priceUsd' },
-            { path: 'rank', select: 'name logo color' },
+            { path: 'rank' },
           ],
         },
         {
@@ -171,6 +171,97 @@ export class InvestorStockService {
           select: 'name price availableQuantity bio photo',
         },
       ]);
+  }
+
+  async findAllGroupedByAthlete(
+    filterObj: any,
+    sportId: string = null,
+    refType?: RefType,
+  ) {
+    const finalFilter: any = { ...filterObj };
+
+    if (refType) {
+      finalFilter.refType = refType;
+    }
+
+    if (sportId) {
+      const athletes = await this.athleteService.findAll({ sport: sportId });
+      const athleteIds = athletes.data.map((a) => a._id);
+      finalFilter.athlete = { $in: athleteIds };
+    }
+
+    return this.investorStockModel.aggregate([
+      { $match: finalFilter },
+
+      // GROUP BY ATHLETE
+      {
+        $group: {
+          _id: '$athlete',
+          totalStocks: { $sum: '$quantity' }, // or $sum:1 if you only want count
+        },
+      },
+
+      // POPULATE ATHLETE
+      {
+        $lookup: {
+          from: 'athletes',
+          localField: '_id',
+          foreignField: '_id',
+          as: 'athlete',
+        },
+      },
+      { $unwind: '$athlete' },
+
+      // NESTED POPULATE
+      {
+        $lookup: {
+          from: 'sports',
+          localField: 'athlete.sport',
+          foreignField: '_id',
+          as: 'athlete.sport',
+        },
+      },
+      { $unwind: '$athlete.sport' },
+
+      {
+        $lookup: {
+          from: 'stockinfos',
+          localField: 'athlete.stockInfo',
+          foreignField: '_id',
+          as: 'athlete.stockInfo',
+        },
+      },
+      { $unwind: '$athlete.stockInfo' },
+
+      {
+        $lookup: {
+          from: 'ranks',
+          localField: 'athlete.rank',
+          foreignField: '_id',
+          as: 'athlete.rank',
+        },
+      },
+      { $unwind: '$athlete.rank' },
+
+      // FINAL SHAPE
+      {
+        $project: {
+          _id: 0,
+          athlete: {
+            _id: 1,
+            name_en: 1,
+            name_ar: 1,
+            sport: 1,
+            stockInfo: 1,
+            rank: 1,
+            'generalInfo.photo': 1,
+            'generalInfo.bio': 1,
+            sportAndAchievements: 1,
+          },
+          totalStocks: 1,
+        },
+      },
+    ]);
   }
 
   async sellInvestorStocks(
@@ -297,9 +388,14 @@ export class InvestorStockService {
         select: 'stockInfo sport name_en name_ar generalInfo.photo',
         populate: [
           { path: 'stockInfo', select: 'priceUsd' },
-          { path: 'sport', select: 'name logo' },
+          { path: 'sport', select: 'name_en name_ar logo' },
+          {
+            path: 'rank country',
+            select: 'name name_en name_ar logo flag',
+          },
         ],
       });
+
       // Apply base URL transformation to populated sport logo
       if (
         (athlete.sport as any)?.logo &&

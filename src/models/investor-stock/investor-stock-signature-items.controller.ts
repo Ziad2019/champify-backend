@@ -10,7 +10,7 @@ export class InvestorStockSignatureItemsController {
 
   @Get('investor/:investorId/buying')
   async findAllBuying(@Param('investorId') investorId: string) {
-    const stocks = await this.investorStockService.findAll(
+    const stocks = await this.investorStockService.findAllGroupedByAthlete(
       { investor: investorId, stockType: 'buying' },
       null,
       'SignatureItems',
@@ -24,7 +24,7 @@ export class InvestorStockSignatureItemsController {
 
   @Get('investor/:investorId/selling')
   async findAllSelling(@Param('investorId') investorId: string) {
-    const stocks = await this.investorStockService.findAll(
+    const stocks = await this.investorStockService.findAllGroupedByAthlete(
       { investor: investorId, stockType: 'selling' },
       null,
       'SignatureItems',

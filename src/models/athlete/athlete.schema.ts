@@ -73,8 +73,8 @@ export class Athlete extends Document {
 
   @Prop({
     type: {
-      club_name_en: String,
-      club_name_ar: String,
+      club_en: String,
+      club_ar: String,
       age: Number,
       height: Number,
       weight: Number,
@@ -85,7 +85,7 @@ export class Athlete extends Document {
   })
   general_info: {
     club_name_en?: string;
-    club_name_ar?: string;
+    club_ar?: string;
     age?: number;
     height?: number;
     weight?: number;

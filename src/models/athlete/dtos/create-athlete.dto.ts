@@ -16,11 +16,11 @@ import { CreateStockDto } from 'src/models/stock/dto/create-stock.dto';
 class GeneralInfoDto {
   @IsOptional()
   @IsString()
-  club_name_en?: string;
+  club_en?: string;
 
   @IsOptional()
   @IsString()
-  club_name_ar?: string;
+  club_ar?: string;
 
   @IsOptional()
   @IsNumber()
