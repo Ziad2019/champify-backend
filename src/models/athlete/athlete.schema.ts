@@ -84,8 +84,8 @@ export class Athlete extends Document {
     _id: false,
   })
   general_info: {
-    club_en?: string;
-    club_ar?: string;
+    club_name_en?: string;
+    club_name_ar?: string;
     age?: number;
     height?: number;
     weight?: number;
@@ -101,7 +101,6 @@ export class Athlete extends Document {
       number_of_titles: Number,
       wins: Number,
       loses: Number,
-      atp: Number,
     },
     _id: false,
   })
@@ -111,7 +110,6 @@ export class Athlete extends Document {
     number_of_titles?: number;
     wins?: number;
     loses?: number;
-    atp?: number;
   };
 
   @Prop({
@@ -160,9 +158,6 @@ export class Athlete extends Document {
       investors_count: Number,
       cards_count: Number,
       campaign_goal: Number,
-      bio: String,
-      start_date: String,
-
       _id: false,
     },
   ])
@@ -172,9 +167,6 @@ export class Athlete extends Document {
     investors_count?: number;
     cards_count?: number;
     campaign_goal?: number;
-    bio?: string;
-    start_date?: string;
-
   }[];
 
   @Prop({
