@@ -84,7 +84,7 @@ export class Athlete extends Document {
     _id: false,
   })
   general_info: {
-    club_name_en?: string;
+    club_en?: string;
     club_ar?: string;
     age?: number;
     height?: number;

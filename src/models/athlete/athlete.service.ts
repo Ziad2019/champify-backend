@@ -199,6 +199,7 @@ export class AthleteService {
         name_en: 1,
         name_ar: 1,
         rank: 1,
+        image: 1,
         // category removed
         sport: 1,
         'generalInfo.photo': 1,
@@ -207,12 +208,26 @@ export class AthleteService {
         stockInfo: 1,
       },
       populate: [
-        { path: 'sport', select: 'name name_en name_ar logo' },
         {
-          path: 'rank country',
-          select: 'name name_en name_ar logo flag',
+          path: 'sport.id',
+          select: 'name name_en name_ar logo',
         },
-        { path: 'stockInfo', select: 'priceUsd availableQuantity' },
+        {
+          path: 'rank',
+          select: 'name name_en name_ar logo',
+        },
+        {
+          path: 'sport.ranks.id',
+          select: 'name name_en name_ar logo',
+        },
+        {
+          path: 'stockInfo',
+          select: 'priceUsd availableQuantity',
+        },
+        {
+          path: 'stockInfo',
+          select: 'priceUsd availableQuantity',
+        },
       ],
       page,
       limit,
@@ -230,11 +245,6 @@ export class AthleteService {
         result.docs,
         I18nContext.current().lang,
       );
-
-    // const data = localizedDocs.map((ath) => ({
-    //   ...ath,
-    //   rankingSummary: this.buildRankingSummary(ath),
-    // }));
 
     return {
       ...result,
@@ -580,7 +590,7 @@ export class AthleteService {
       .populate({
         path: 'signature_items',
         model: 'SignatureItems',
-        select: 'name price photo availableQuantity',
+        select: 'name price photo availableQuantity general_info',
       });
 
     if (!athlete) {
