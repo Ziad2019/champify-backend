@@ -1,0 +1,31 @@
+{
+  "name": {
+    "required": "Name is required",
+    "min": "Name must be at least 3 characters",
+    "max": "Name must not exceed 30 characters"
+  },
+  "email": {
+    "required": "Email is required",
+    "invalid": "Email address must be valid"
+  },
+  "password": {
+    "required": "Password is required",
+    "min": "Password must be at least 8 characters"
+  },
+  "type": {
+    "invalid": "User type must be either investor or admin"
+  },
+  "otp": {
+    "invalid": "OTP must be an integer"
+  },
+  "isActive": {
+    "invalid": "isActive must be a boolean value"
+  }
+  ,
+  "sports": {
+    "notFound": "One or more specified sports were not found"
+  },
+  "countries": {
+    "notFound": "One or more specified countries were not found"
+  }
+}

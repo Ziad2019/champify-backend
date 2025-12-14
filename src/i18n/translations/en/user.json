@@ -1,0 +1,16 @@
+{
+  "created": "User created successfully",
+  "updated": "User updated successfully",
+  "deleted": "User deleted successfully",
+  "found": "User found successfully",
+  "notFound": "User with ID {{args.id}} not found",
+  "notFoundByEmail": "User with email {{args.email}} not found",
+  "noneFound": "No users found",
+  "noInvestors": "No investors found",
+  "investorsLoaded": "Investors fetched successfully",
+  "emailExists": "This email is already registered",
+  "updateFailed": "User update failed",
+  "invalidIdType": "Invalid user ID type",
+  "athletePurchased": "Athlete added to owned stocks",
+  "cartUpdated": "Cart updated successfully"
+}

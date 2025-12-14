@@ -16,6 +16,7 @@ import { IUser } from 'src/models/user/interfaces/user.interface';
 import { UserService } from 'src/models/user/user.service';
 import { CreateUserDto } from 'src/models/user/dto/create-user.dto';
 import { EmailService } from 'src/shared/email/email.service';
+import { I18nService } from 'nestjs-i18n';
 
 @Injectable()
 export class AuthService {
@@ -23,8 +24,9 @@ export class AuthService {
     private jwtService: JwtService,
     private readonly userService: UserService,
     private readonly emailService: EmailService,
+    private readonly i18n: I18nService,
   ) {}
-
+// Validate user credentials
   async validateUser(email: string, password: string): Promise<any> {
     const user: User = await this.userService.findByEmailWithPassword(email);
     if (user && user.isActive) {
@@ -65,105 +67,78 @@ export class AuthService {
         role,
         permissions,
       },
+      message: await this.i18n.t('auth.messages.loginSuccess'),
     };
   }
 
-  // Signup method that registers a new user
-  async signup(user: CreateUserDto) {
-    // Hash the password before storing it
-    const saltRounds = 10;
-    const hashedPassword = await bcrypt.hash(user.password, saltRounds);
+  // Signup (used only for manual admin/investor creation)
+  async signup(dto: CreateUserDto) {
+    const existingUser = await this.userService.findByEmail(dto.email);
+    if (existingUser)
+      throw new ConflictException(await this.i18n.t('auth.messages.emailExists'));
 
-    // Check if user already exists
-    const existingUser = await this.userService.findByEmailWithPassword(
-      user.email,
-    );
-
-    if (existingUser) {
-      throw new ConflictException('User with this email already exists');
-    }
-
-    // Store the new user
+    const hashed = await bcrypt.hash(dto.password, 10);
     const createdUser = await this.userService.create({
-      ...user,
-      password: hashedPassword,
+      ...dto,
+      password: hashed,
     });
 
+    (createdUser as any)._message = await this.i18n.t('auth.messages.signupSuccess');
     return createdUser;
   }
 
-  // Registration method
-  async register(registerUserDto: RegisterUserDto): Promise<User> {
-    const { email, name, type } = registerUserDto;
-
-    // Generate OTP
+  // Registration flow (with OTP)
+  async register(dto: RegisterUserDto): Promise<any> {
+    // Destructure data
+    const { email, name, type } = dto;
+    
+    // Generate OTP and expiration
     const otp = this.generateOtp();
-
-    // Set OTP expiration time (15 minutes from now)
+    console.log('Generated OTP for registration:', otp);
     const otpExpiresAt = new Date(Date.now() + 15 * 60 * 1000);
-
-    // Check if user already exists
+// Check if user already exists
     const existingUser = await this.userService.findByEmail(email);
-
     if (existingUser) {
-      // Update existing user's OTP using findOneAndUpdate
-      const updateData: any = {
-        otp,
-        otpExpiresAt,
-      };
-
-      // If user never completed verification, we can update their name and type too
-      if (!existingUser.otpVerified) {
-        updateData.name = name;
-        updateData.type = type;
-      }
-
-      // Use updateOneByEmail to update the existing user
-      const updatedUser = await this.userService.updateOneByEmail(
-        email,
-        updateData,
-      );
-
-      // Send OTP via email
+      console.log(existingUser)
+      const payload = { email: existingUser.email, sub: existingUser._id };
+      const updateData = { otp, otpExpiresAt, name, type };
+      const updatedUser = await this.userService.updateOneByEmail(email, updateData);
       await this.emailService.sendVerificationCode(email, otp);
-      console.log(updatedUser);
-
-      return updatedUser;
+      return {
+        token: this.jwtService.sign(payload),
+        updatedUser
+      };
     }
-
-    // Create new user if email doesn't exist
-    const createdUser = await this.userService.create({
-      email,
-      name,
-      otp,
-      type,
-      otpExpiresAt,
-    });
-
-    // Send OTP via email
+// Create new user with OTP
+    const created = await this.userService.create({ email, name, type, otp, otpExpiresAt });
     await this.emailService.sendVerificationCode(email, otp);
-
-    return createdUser;
+    return created;
   }
 
   // OTP verification method
-  async verifyOtp(verifyOtpDto: VerifyOtpDto): Promise<User> {
-    const { email, otp } = verifyOtpDto;
-
+  async verifyOtp(dto: VerifyOtpDto): Promise<User> {
+    // Destructure data
+    const { email, otp } = dto;
+    // Find user by email
     const user = await this.userService.findByEmail(email);
+// Validate OTP
+    if (!user)
+      throw new BadRequestException(await this.i18n.t('auth.messages.userNotFound'));
     if (user.otpExpiresAt < new Date())
-      throw new BadRequestException('OTP has expired.');
-    if (!user) throw new BadRequestException('User not found.');
+      throw new BadRequestException(await this.i18n.t('auth.messages.otpExpired'));
     if (user.otpVerified)
-      throw new BadRequestException('User is already verified.');
-    if (user.otp !== otp) throw new BadRequestException('Invalid OTP.');
-
+      throw new BadRequestException(await this.i18n.t('auth.messages.otpAlreadyVerified'));
+    if (user.otp !== otp)
+      throw new BadRequestException(await this.i18n.t('auth.messages.otpInvalid'));
+// Mark OTP as verified
     user.otpVerified = true;
+    // Reset OTP
     user.otp = undefined;
     user.otpExpiresAt = undefined;
-
+    // Save user
     await user.save();
-
+    // Return user with success message
+    (user as any)._message = await this.i18n.t('auth.messages.otpVerified');
     return user;
   }
 
@@ -171,29 +146,17 @@ export class AuthService {
   private generateOtp(): number {
     return Math.floor(1000 + Math.random() * 9000); // 4-digit OTP
   }
+  // Set initial password after email verification
+  async setPassword(dto: UpdatePasswordDto): Promise<User> {
+    const user = await this.userService.findByEmail(dto.email);
+    if (!user)
+      throw new BadRequestException(await this.i18n.t('auth.messages.userNotFound'));
+    if (!user.isActive)
+      throw new BadRequestException(await this.i18n.t('auth.messages.userInactive'));
 
-  async setPassword(updatePasswordDto: UpdatePasswordDto): Promise<User> {
-    const { email, password } = updatePasswordDto;
-
-    const user = await this.userService.findByEmail(email);
-
-    if (!user) {
-      throw new BadRequestException('User not found.');
-    }
-
-    if (!user.isActive) {
-      throw new BadRequestException(
-        'User is not active. Please verify your email.',
-      );
-    }
-
-    // Hash the password
-    const hashedPassword = await bcrypt.hash(password, 10);
-
-    user.password = hashedPassword;
-
+    user.password = await bcrypt.hash(dto.password, 10);
     await user.save();
-
+    (user as any)._message = await this.i18n.t('auth.messages.passwordResetSuccess');
     return user;
   }
 
@@ -214,47 +177,31 @@ export class AuthService {
 
     return await user.save();
   }
-  async completeProfile(
-    email: string,
-    profileData: CompleteProfileDto,
-  ): Promise<User> {
+  // 
+  async completeProfile(email: string, data: CompleteProfileDto): Promise<User> {
     const user = await this.userService.findByEmail(email);
-
-    if (!user) {
-      throw new BadRequestException('User not found.');
-    }
-
-    // Update the profile
-    user.profile = profileData;
+    if (!user)
+      throw new BadRequestException(await this.i18n.t('auth.messages.userNotFound'));
+    user.profile = data;
+    console.log(user.profile)
     user.profileCompleted = true;
-
     await user.save();
-
+    (user as any)._message = await this.i18n.t('auth.messages.profileCompleted');
     return user;
   }
 
-  async requestPasswordReset(
-    requestPasswordResetDto: RequestPasswordResetDto,
-  ): Promise<void> {
-    const { email } = requestPasswordResetDto;
+  // Request password reset by email
+  async requestPasswordReset(dto: RequestPasswordResetDto): Promise<void> {
+    const user = await this.userService.findByEmail(dto.email);
+    if (!user)
+      throw new BadRequestException(await this.i18n.t('auth.messages.userNotFound'));
 
-    const user = await this.userService.findByEmail(email);
-
-    if (!user) {
-      throw new BadRequestException('Email address not found.');
-    }
-
-    // Generate a secure OTP
     const otp = this.generateOtp();
-
-    // Set OTP and expiration on user
     user.resetPasswordOtp = otp;
-    user.resetPasswordOtpExpires = new Date(Date.now() + 15 * 60 * 1000); // OTP valid for 10 minutes
-
+    user.resetPasswordOtpExpires = new Date(Date.now() + 15 * 60 * 1000);
     await user.save();
 
-    // Send OTP via email
-    await this.sendResetPasswordOtpEmail(user.email, otp);
+    await this.emailService.sendPasswordResetCode(user.email, otp);
   }
 
   private async sendResetPasswordOtpEmail(
@@ -318,6 +265,7 @@ export class AuthService {
     const payload = { email: user.email, sub: user._id };
     return {
       access_token: this.jwtService.sign(payload),
+      message: await this.i18n.t('auth.messages.googleLoginSuccess'),
       user,
     };
   }

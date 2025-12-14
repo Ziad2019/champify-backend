@@ -5,7 +5,7 @@
   "compilerOptions": {
     "assets": [
       {
-        "include": "i18n/translations/**/*",
+        "include": "i18n/translations",
         "outDir": "dist"
       }
     ],

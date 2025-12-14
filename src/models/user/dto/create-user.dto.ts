@@ -14,25 +14,29 @@ import {
 import { IProfile } from 'src/models/profile/interfaces/profile.interface';
 import { ApiProperty } from '@nestjs/swagger';
 import { UserType } from '../interfaces/user.interface';
+import { i18nValidationMessage } from 'nestjs-i18n';
+import { IsExisting } from '../../../shared/validators/is-existing.validator';
 
 export class CreateUserDto {
-  @IsString()
-  @MinLength(3)
-  @MaxLength(30)
+  
+  @IsString({ message: i18nValidationMessage('validation.name.required') })
+  @IsNotEmpty({ message: i18nValidationMessage('validation.name.required') })
+  @MinLength(3, { message: i18nValidationMessage('validation.name.min') })
+  @MaxLength(30, { message: i18nValidationMessage('validation.name.max') })
   @ApiProperty({ example: 'John Doe' })
   name: string;
 
-  @IsEmail()
-  @IsNotEmpty()
+  @IsEmail({}, { message: i18nValidationMessage('validation.email.invalid') })
+  @IsNotEmpty({ message: i18nValidationMessage('validation.email.required') })
   @ApiProperty({ example: 'john@example.com' })
   email: string;
 
-  @IsInt()
+  @IsInt({ message: i18nValidationMessage('validation.otp.invalid') })
   @IsOptional()
   @ApiProperty({ example: 1234, required: false })
   otp?: number;
 
-  @IsBoolean()
+  @IsBoolean({ message: i18nValidationMessage('validation.isActive.invalid') })
   @IsOptional()
   @ApiProperty({ example: true, required: false })
   otpVerified?: boolean;
@@ -41,8 +45,8 @@ export class CreateUserDto {
   @ApiProperty({ example: 'StrongPass123', required: false })
   password?: string;
 
-  @IsNotEmpty()
-  @IsEnum(UserType, { message: 'type must be either investor or admin' })
+  @IsEnum(UserType, { message: i18nValidationMessage('validation.type.invalid') })
+  @IsNotEmpty({ message: i18nValidationMessage('validation.type.invalid') })
   @ApiProperty({ enum: UserType, example: 'investor' })
   type?: UserType;
 
@@ -68,11 +72,11 @@ export class CreateUserDto {
 
   @IsOptional()
   @ApiProperty({ example: 'google-oauth-id', required: false })
-  googleId?: string; // This is populated if the user signs in via Google
+  googleId?: string;
 
   @IsOptional()
   @ApiProperty({ example: 'apple-id', required: false })
-  appleId?: string; // Will store Apple ID if signed up via Apple OAuth
+  appleId?: string;
 
   @IsOptional()
   @ApiProperty({ example: '2025-12-31T23:59:59.000Z', required: false })
@@ -85,12 +89,14 @@ export class CreateUserDto {
   @IsOptional()
   @IsArray()
   @IsMongoId({ each: true })
+  @IsExisting('Sport', { message: i18nValidationMessage('validation.sports.notFound') })
   @ApiProperty({ example: ['66f0e5c2c3a2f9b1d4a12345'], required: false })
   sports?: string[];
 
   @IsOptional()
   @IsArray()
   @IsMongoId({ each: true })
+  @IsExisting('Country', { message: i18nValidationMessage('validation.countries.notFound') })
   @ApiProperty({ example: ['66f0e5c2c3a2f9b1d4a67890'], required: false })
   countries?: string[];
 }

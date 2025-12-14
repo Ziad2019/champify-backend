@@ -13,6 +13,7 @@ import {
   ApiBody,
   ApiOkResponse,
   ApiOperation,
+  ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
@@ -36,6 +37,13 @@ export class AuthController {
 
   @UseGuards(LocalAuthGuard)
   @Post('login')
+    @ApiQuery({
+      name: 'lang',
+      required: false,
+      enum: ['ar', 'en'],
+      description: 'Language code for translation',
+      example: 'en',
+    })
   @ApiOperation({ summary: 'User login with email and password' })
   @ApiBody({
     schema: {
@@ -65,6 +73,7 @@ export class AuthController {
   @ApiOkResponse({ description: 'JWT token and admin user info' })
   async adminLogin(@Request() req: any) {
     const user = req.user;
+    console.log(user)
     if (!user || user.type !== 'admin') {
       throw new ForbiddenException('Admin access only');
     }
@@ -72,6 +81,13 @@ export class AuthController {
   }
 
   @Post('signup')
+  @ApiQuery({
+      name: 'lang',
+      required: false,
+      enum: ['ar', 'en'],
+      description: 'Language code for translation',
+      example: 'en',
+    })
   @ApiOperation({ summary: 'Create user (investor or admin)' })
   @ApiBody({
     schema: {
@@ -94,6 +110,13 @@ export class AuthController {
 
   // Create admin (email + password)
   @Post('admin/create')
+    @ApiQuery({
+      name: 'lang',
+      required: false,
+      enum: ['ar', 'en'],
+      description: 'Language code for translation',
+      example: 'en',
+    })
   @ApiOperation({ summary: 'Create an admin user (email and password)' })
   @ApiBody({
     schema: {
@@ -119,21 +142,44 @@ export class AuthController {
 
   // Registration endpoint
   @Post('register')
+    @ApiQuery({
+      name: 'lang',
+      required: false,
+      enum: ['ar', 'en'],
+      description: 'Language code for translation',
+      example: 'en',
+    })
+  @ApiOperation({ summary: 'Register user (OTP verification flow)' })
   async register(@Body() registerUserDto: RegisterUserDto) {
     const user = await this.authService.register(registerUserDto);
-    return plainToInstance(UserResponseDto, (user as any).toObject(), {
-      excludeExtraneousValues: true,
-    });
+    // return plainToInstance(UserResponseDto, (user as any).toObject(), {
+    //   excludeExtraneousValues: true,
+    // });
+    return user;
   }
 
   // OTP verification endpoint
   @Post('verify-otp')
+    @ApiQuery({
+      name: 'lang',
+      required: false,
+      enum: ['ar', 'en'],
+      description: 'Language code for translation',
+      example: 'en',
+    })
   async verifyOtp(@Body() verifyOtpDto: VerifyOtpDto) {
     const user = await this.authService.verifyOtp(verifyOtpDto);
     return user;
   }
 
   @Post('set-password')
+    @ApiQuery({
+      name: 'lang',
+      required: false,
+      enum: ['ar', 'en'],
+      description: 'Language code for translation',
+      example: 'en',
+    })
   async setPassword(@Body() updatePasswordDto: UpdatePasswordDto) {
     const user = await this.authService.setPassword(updatePasswordDto);
     return plainToInstance(UserResponseDto, (user as any).toObject(), {
@@ -142,6 +188,13 @@ export class AuthController {
   }
 
   @Post('complete-profile')
+    @ApiQuery({
+      name: 'lang',
+      required: false,
+      enum: ['ar', 'en'],
+      description: 'Language code for translation',
+      example: 'en',
+    })
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Complete user profile (JWT required)' })
   @UseGuards(JwtAuthGuard)
@@ -153,10 +206,17 @@ export class AuthController {
       req.user.email,
       completeProfileDto,
     );
-    return { message: 'Profile completed successfully', user };
+    return  user ;
   }
 
   @Post('request-password-reset')
+    @ApiQuery({
+      name: 'lang',
+      required: false,
+      enum: ['ar', 'en'],
+      description: 'Language code for translation',
+      example: 'en',
+    })
   async requestPasswordReset(
     @Body() requestPasswordResetDto: RequestPasswordResetDto,
   ) {
@@ -166,6 +226,13 @@ export class AuthController {
 
   // Verify OTP and reset password
   @Post('verify-otp-reset-password')
+    @ApiQuery({
+      name: 'lang',
+      required: false,
+      enum: ['ar', 'en'],
+      description: 'Language code for translation',
+      example: 'en',
+    })
   async verifyOtpAndResetPassword(
     @Body() verifyOtpResetPasswordDto: VerifyOtpResetPasswordDto,
   ) {
@@ -174,6 +241,13 @@ export class AuthController {
   }
 
   @Post('set-reset-password-new-password')
+    @ApiQuery({
+      name: 'lang',
+      required: false,
+      enum: ['ar', 'en'],
+      description: 'Language code for translation',
+      example: 'en',
+    })
   async setResetPasswordNewPassword(
     @Body() updatePasswordDto: UpdatePasswordDto,
   ) {
@@ -184,6 +258,13 @@ export class AuthController {
   // setResetPasswordNewPassword
   // Initiate Google OAuth2 login flow
   @Get('google')
+    @ApiQuery({
+      name: 'lang',
+      required: false,
+      enum: ['ar', 'en'],
+      description: 'Language code for translation',
+      example: 'en',
+    })
   @UseGuards(GoogleAuthGuard)
   async googleAuth(@Req() req: any) {
     console.log('====================================');
@@ -194,6 +275,13 @@ export class AuthController {
 
   // Handle the Google OAuth2 callback
   @Get('google/redirect')
+    @ApiQuery({
+      name: 'lang',
+      required: false,
+      enum: ['ar', 'en'],
+      description: 'Language code for translation',
+      example: 'en',
+    })
   @UseGuards(GoogleAuthGuard)
   async googleAuthRedirect(@Req() req: any) {
     console.log('====================================');

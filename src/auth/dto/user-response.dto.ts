@@ -1,29 +1,32 @@
-// user-response.dto.ts
-
+import { ApiProperty } from '@nestjs/swagger';
 import { Expose, Transform } from 'class-transformer';
-// import { ProfileDto } from './profile.dto';
 
 export class UserResponseDto {
+  @ApiProperty({ example: '665ab5a0fdf7c913c0d8e45c' })
   @Expose()
   @Transform(({ obj }) => obj._id.toString())
   _id: string;
 
+  @ApiProperty({ example: 'John Doe' })
   @Expose()
   name: string;
 
+  @ApiProperty({ example: 'user@example.com' })
   @Expose()
   email: string;
 
+  @ApiProperty({ example: 'investor' })
   @Expose()
   type: string;
 
+  @ApiProperty({ example: ['Football'] })
   @Expose()
   sports: any[];
 
+  @ApiProperty({ example: ['Egypt'] })
   @Expose()
   countries: any[];
-
-  //   @Expose()
+    //   @Expose()
   //   @Type(() => ProfileDto)
   //   profile: ProfileDto;
 
