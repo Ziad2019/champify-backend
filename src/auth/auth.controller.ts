@@ -29,11 +29,15 @@ import { RequestPasswordResetDto } from './dto/request-password-reset.dto';
 import { VerifyOtpResetPasswordDto } from './dto/verify-otp-reset-password.dto';
 import { GoogleAuthGuard } from './guards/google-auth.guard';
 import { CreateUserDto } from 'src/models/user/dto/create-user.dto';
+import { I18nService } from 'nestjs-i18n';
 
 @ApiTags('Auth')
 @Controller('auth')
 export class AuthController {
-  constructor(private authService: AuthService) {}
+  constructor(
+        private authService: AuthService,
+        private readonly i18n: I18nService,
+  ) {}
 
   @UseGuards(LocalAuthGuard)
   @Post('login')
@@ -72,10 +76,10 @@ export class AuthController {
   })
   @ApiOkResponse({ description: 'JWT token and admin user info' })
   async adminLogin(@Request() req: any) {
+    console.log(req);
     const user = req.user;
-    console.log(user)
     if (!user || user.type !== 'admin') {
-      throw new ForbiddenException('Admin access only');
+      throw new ForbiddenException(await this.i18n.t('auth.messages.adminAccessOnly'));
     }
     return this.authService.login(user);
   }
@@ -92,8 +96,8 @@ export class AuthController {
   @ApiBody({
     schema: {
       properties: {
-        name: { type: 'string', example: 'John Doe' },
-        email: { type: 'string', example: 'john@example.com' },
+        name: { type: 'string', example: 'User' },
+        email: { type: 'string', example: 'user@example.com' },
         password: { type: 'string', example: 'StrongPass123' },
         type: {
           type: 'string',

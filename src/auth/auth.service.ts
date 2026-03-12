@@ -40,6 +40,7 @@ export class AuthService {
   }
 
   async login(user: IUser) {
+    console.log(user);
     const userData = await this.userService.findByEmail(user.email);
     const payload = { email: user.email, sub: user._id };
     const role =
@@ -100,14 +101,10 @@ export class AuthService {
     const existingUser = await this.userService.findByEmail(email);
     if (existingUser) {
       console.log(existingUser)
-      const payload = { email: existingUser.email, sub: existingUser._id };
       const updateData = { otp, otpExpiresAt, name, type };
       const updatedUser = await this.userService.updateOneByEmail(email, updateData);
       await this.emailService.sendVerificationCode(email, otp);
-      return {
-        token: this.jwtService.sign(payload),
-        updatedUser
-      };
+      return updatedUser
     }
 // Create new user with OTP
     const created = await this.userService.create({ email, name, type, otp, otpExpiresAt });

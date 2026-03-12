@@ -99,4 +99,7 @@ export class CreateUserDto {
   @IsExisting('Country', { message: i18nValidationMessage('validation.countries.notFound') })
   @ApiProperty({ example: ['66f0e5c2c3a2f9b1d4a67890'], required: false })
   countries?: string[];
+
+  @IsOptional()
+  role?: 'admin' | 'supervisor';
 }
